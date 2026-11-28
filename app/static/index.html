@@ -6,7 +6,15 @@
   <title>UGM Academic Policy Intelligence</title>
   <style>
     :root {
-      --bg-gradient: linear-gradient(160deg, #001021 0%, #001933 28%, #00264F 56%, #002C5C 80%, #00346B 100%);
+      --bg-gradient: linear-gradient(
+        180deg,
+        #00346B 0px,
+        #002C5C 140px,
+        #00264F 280px,
+        #001933 410px,
+        #001021 540px,
+        #001021 100%
+      );
     }
 
     * {
@@ -18,7 +26,7 @@
       margin: 0;
       min-height: 100vh;
       background: var(--bg-gradient);
-      background-attachment: fixed;
+      background-attachment: scroll;
       color: #1b1f23;
       display: flex;
       flex-direction: column;
@@ -51,7 +59,6 @@
       text-shadow: 0 2px 14px rgba(0, 10, 22, 0.55);
     }
 
-    /* Unified Search Box (No outline, no inner divider line) */
     .search-shell {
       width: 100%;
       background: rgba(255, 255, 255, 0.98);
@@ -74,7 +81,6 @@
       gap: 0.65rem;
     }
 
-    /* Search Icon Button on the Left */
     .search-icon-btn {
       display: inline-flex;
       align-items: center;
@@ -120,7 +126,7 @@
       color: #6e7781;
     }
 
-    /* Bottom Toolbar Inside Search Box (Right-aligned, no top border) */
+    /* Bottom Toolbar Inside Search Box */
     .search-toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -131,7 +137,7 @@
       padding-top: 0.15rem;
     }
 
-    /* Custom "Konfigurasi v" Dropdown (Medium weight 500, pill hover) */
+    /* Custom Configuration Dropdown */
     .config-dropdown {
       position: relative;
     }
@@ -275,28 +281,33 @@
       opacity: 0.42;
     }
 
-    /* Semi-Transparent Corpus Status Banner with only 'X' top-right */
     .corpus-banner {
-      position: relative;
-      width: 100%;
-      max-width: 660px;
-      margin-top: 1.5rem;
-      background: rgba(255, 255, 255, 0.12);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: none;
-      border-radius: 16px;
-      padding: 1rem 2.4rem 1rem 1.35rem;
-      box-shadow: 0 10px 28px rgba(0, 10, 22, 0.25);
-      text-align: center;
-      color: rgba(255, 255, 255, 0.92);
-      font-size: 0.86rem;
-      line-height: 1.5;
+      position: fixed;
+      right: 1.5rem;
+      bottom: 1.5rem;
+      width: auto;
+      max-width: min(440px, calc(100vw - 3rem));
+      margin-top: 0;
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(12px) saturate(140%);
+      -webkit-backdrop-filter: blur(12px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 20px;
+      padding: 0.85rem 2.35rem 0.85rem 1.15rem;
+      box-shadow: 0 12px 32px rgba(0, 10, 22, 0.35);
+      text-align: left;
+      color: #ffffff;
+      text-shadow: 0 1px 4px rgba(0, 10, 22, 0.65);
+      font-size: 0.82rem;
+      line-height: 1.45;
+      z-index: 90;
+      animation: toastSlideIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
     }
 
     .corpus-banner p {
       margin: 0;
       font-weight: 400;
+      white-space: pre-line;
     }
 
     .banner-close {
@@ -325,7 +336,7 @@
       color: #ffffff;
     }
 
-    /* Output Card (No outline, original structure preserved) */
+    /* Output Card (Consistent 26px roundness matching search box) */
     .output-wrapper {
       width: 100%;
       max-width: 920px;
@@ -336,8 +347,8 @@
       background: #ffffff;
       border: none;
       outline: none;
-      border-radius: 16px;
-      padding: 1.4rem;
+      border-radius: 26px;
+      padding: 1.65rem 1.85rem;
       margin-bottom: 1rem;
       box-shadow: 0 12px 32px rgba(0, 10, 22, 0.35);
     }
@@ -363,12 +374,304 @@
     pre {
       background: #f6f8fa;
       padding: 0.75rem;
-      border-radius: 6px;
+      border-radius: 12px;
       overflow-x: auto;
       font-size: 0.82rem;
     }
+
+    /* Bullet points di Jawaban Terstruktur disamakan dengan Sitasi Passage & Pasal */
+    #answerText p {
+      margin: 0 0 0.5rem 0;
+    }
+
+    #answerText ul {
+      margin: 0.25rem 0 0.5rem 0;
+      padding-left: 1.35rem;
+    }
+
+    #answerText ul li {
+      margin-bottom: 0.65rem;
+      line-height: 1.55;
+    }
+
+    /* Sitasi Passage & Pasal List + Tombol 'Lihat sumber' di kanan bawah */
+    #citationsList {
+      padding-left: 1.35rem;
+    }
+
+    #citationsList li {
+      margin-bottom: 0.9rem;
+      line-height: 1.55;
+    }
+
+    .citation-block {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .citation-text {
+      display: block;
+    }
+
+    .citation-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 0.25rem;
+    }
+
+    .view-source-btn {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #0969da;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 0;
+      border-radius: 26px;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .view-source-btn:hover {
+      background: transparent;
+      text-decoration: underline;
+    }
+
+    /* Animated Accordion for Verifikasi Klaim & Execution Trace */
+    .accordion-section {
+      margin-top: 0.75rem;
+    }
+
+    .accordion-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: transparent;
+      border: none;
+      outline: none;
+      padding: 0.25rem 0;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #1b1f23;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .accordion-chevron {
+      width: 14px;
+      height: 14px;
+      color: #1b1f23;
+      flex-shrink: 0;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: rotate(0deg);
+    }
+
+    .accordion-section.open .accordion-chevron {
+      transform: rotate(90deg);
+    }
+
+    .accordion-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .accordion-section.open .accordion-panel {
+      grid-template-rows: 1fr;
+    }
+
+    .accordion-inner {
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(-8px);
+      transition:
+        opacity 0.34s ease,
+        transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .accordion-section.open .accordion-inner {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .source-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 16, 33, 0.65);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      z-index: 100;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+
+    .source-modal-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .source-modal {
+      width: 100%;
+      max-width: 820px;
+      max-height: 85vh;
+      background: #ffffff;
+      border-radius: 26px;
+      box-shadow: 0 24px 60px rgba(0, 10, 22, 0.48);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(18px) scale(0.96);
+      transition:
+        opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .source-modal-backdrop.open .source-modal {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .source-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1.1rem 1.5rem;
+      border-bottom: 1px solid #eaeef2;
+      background: #f8fafc;
+    }
+
+    .source-modal-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .source-modal-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #00264F;
+    }
+
+    .source-modal-subtitle {
+      font-size: 0.78rem;
+      color: #57606a;
+    }
+
+    .source-modal-close {
+      background: transparent;
+      border: none;
+      outline: none;
+      font-size: 1.4rem;
+      line-height: 1;
+      color: #57606a;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .source-modal-close:hover {
+      background: rgba(0, 25, 51, 0.08);
+      color: #1b1f23;
+    }
+
+    .source-modal-body {
+      position: relative;
+      padding: 1.35rem 1.5rem;
+      overflow-y: auto;
+      font-size: 0.92rem;
+      line-height: 1.7;
+      color: #1b1f23;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    mark.source-highlight {
+      background-color: transparent;
+      background-image: linear-gradient(#fef08a, #fef08a);
+      background-repeat: no-repeat;
+      background-position: right center;
+      background-size: 0% 100%;
+      border: none;
+      text-decoration: none;
+      color: #1b1f23;
+      padding: 0.1rem 0.2rem;
+      border-radius: 0;
+      box-shadow: none;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+      transition: background-size 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    mark.source-highlight.drawn {
+      background-size: 100% 100%;
+    }
+
+    @keyframes heroSlideDown {
+      0% {
+        opacity: 0;
+        transform: translateY(-22px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    h1.hero-title {
+      animation: heroSlideDown 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .search-shell {
+      animation: heroSlideDown 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+    }
+
+    @keyframes toastSlideIn {
+      0% {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes resultSlideUp {
+      0% {
+        opacity: 0;
+        transform: translateY(24px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .card.reveal {
+      animation: resultSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    
   </style>
-</head>
+
+  </head>
 <body>
 
   <div id="heroWrapper" class="hero-wrapper">
@@ -393,7 +696,7 @@
           id="query"
           rows="2"
           maxlength="1000"
-          placeholder="Masukkan pertanyaan"
+          placeholder="Cari kebijakan UGM"
         ></textarea>
       </div>
 
@@ -475,7 +778,7 @@
     </div>
   </div>
 
-  <!-- Output Card (Unchanged structure, no outline) -->
+  <!-- Output Card -->
   <div class="output-wrapper">
     <div id="resultCard" class="card" style="display:none;">
       <div>
@@ -483,18 +786,54 @@
         <span id="metaLine" style="margin-left:0.6rem;font-size:0.88rem;color:#57606a;"></span>
       </div>
       <h3>Jawaban Terstruktur</h3>
-      <div id="answerText" style="white-space:pre-line;line-height:1.55;"></div>
+      <div id="answerText" style="line-height:1.55;"></div>
       <p id="abstainLine" style="color:#82071e;font-weight:600;"></p>
       <h4>Sitasi Passage &amp; Pasal</h4>
       <ul id="citationsList"></ul>
-      <details style="margin-top:0.75rem;">
-        <summary style="cursor:pointer;font-weight:600;">Verifikasi Klaim Atomik (<span id="claimsCount">0</span>)</summary>
-        <ul id="claimsList"></ul>
-      </details>
-      <details style="margin-top:0.5rem;">
-        <summary style="cursor:pointer;font-weight:600;">Execution Trace &amp; Observability</summary>
-        <pre id="traceBox"></pre>
-      </details>
+
+      <!-- Animated Accordion: Verifikasi Klaim Atomik -->
+      <div class="accordion-section" id="claimsAccordion">
+        <button type="button" class="accordion-trigger" aria-expanded="false" onclick="toggleAccordion('claimsAccordion')">
+          <svg class="accordion-chevron" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M5.5 3.5L11.5 8L5.5 12.5V3.5Z" />
+          </svg>
+          <span>Verifikasi Klaim Atomik (<span id="claimsCount">0</span>)</span>
+        </button>
+        <div class="accordion-panel">
+          <div class="accordion-inner">
+            <ul id="claimsList"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Animated Accordion: Execution Trace & Observability -->
+      <div class="accordion-section" id="traceAccordion" style="margin-top:0.45rem;">
+        <button type="button" class="accordion-trigger" aria-expanded="false" onclick="toggleAccordion('traceAccordion')">
+          <svg class="accordion-chevron" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M5.5 3.5L11.5 8L5.5 12.5V3.5Z" />
+          </svg>
+          <span>Execution Trace &amp; Observability</span>
+        </button>
+        <div class="accordion-panel">
+          <div class="accordion-inner">
+            <pre id="traceBox"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Dokumen Lengkap -->
+  <div id="sourceModalBackdrop" class="source-modal-backdrop" onclick="closeSourceModal()">
+    <div class="source-modal" onclick="event.stopPropagation()">
+      <div class="source-modal-header">
+        <div class="source-modal-title-group">
+          <h4 id="sourceModalTitle" class="source-modal-title">Dokumen Sumber</h4>
+          <span id="sourceModalSubtitle" class="source-modal-subtitle"></span>
+        </div>
+        <button type="button" class="source-modal-close" onclick="closeSourceModal()" aria-label="Tutup">&times;</button>
+      </div>
+      <div id="sourceModalBody" class="source-modal-body">Memuat dokumen...</div>
     </div>
   </div>
 
@@ -539,6 +878,15 @@
       }
     });
 
+    // Toggle animated accordion
+    function toggleAccordion(id) {
+      const section = document.getElementById(id);
+      if (!section) return;
+      const isOpen = section.classList.toggle('open');
+      const btn = section.querySelector('.accordion-trigger');
+      if (btn) btn.setAttribute('aria-expanded', String(isOpen));
+    }
+
     // Sync As-Of Date and Top-K Passage state based on selected configuration (B0-B6)
     function syncParamsWithConfig(cfg) {
       const isNoRetrieval = (cfg === 'B0' || cfg === 'B1');
@@ -570,10 +918,138 @@
 
     fetch('/health').then(r => r.json()).then(d => {
       const rb = (d.retrieval_backend && d.retrieval_backend.actual_backend) || d.dense_backend || '-';
-      const fb = d.fallback_used ? ' | FALLBACK AKTIF' : '';
-      document.getElementById('health').textContent =
-        `Korpus aktif: ${d.corpus_documents} dokumen | Chunks: ${d.hierarchical_searchable_chunks} | Backend: ${d.backend || '-'} (${d.base_model}) | Retrieval: ${rb}${fb}`;
+      const lines = [
+        `Korpus aktif: ${d.corpus_documents} dokumen`,
+        `Chunks: ${d.hierarchical_searchable_chunks}`,
+        `Backend: ${d.backend || '-'} (${d.base_model})`,
+        `Retrieval: ${rb}`
+      ];
+      if (d.fallback_used) {
+        lines.push('FALLBACK AKTIF');
+      }
+      document.getElementById('health').textContent = lines.join('\n');
     });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeSourceModal();
+    });
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function escapeRegExp(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function scrollToHighlight() {
+      const bodyEl = document.getElementById('sourceModalBody');
+      const markEl = document.getElementById('activeHighlight');
+      if (!bodyEl || !markEl) return;
+
+      const targetTop = markEl.offsetTop - bodyEl.offsetTop - (bodyEl.clientHeight * 0.35);
+      bodyEl.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+
+      setTimeout(() => {
+        markEl.classList.add('drawn');
+      }, 320);
+    }
+
+    function renderHighlightedDocument(fullText, quote) {
+      if (!quote || !quote.trim()) return { html: escapeHtml(fullText), found: false };
+
+      const cleanQuote = quote
+        .trim()
+        .replace(/^["“]+|["”]+$/g, '')
+        .replace(/\.{3,}$/, '')
+        .trim();
+
+      const tokens = cleanQuote
+        .split(/\s+/)
+        .map(t => t.replace(/^[^\w\d]+|[^\w\d]+$/g, ''))
+        .filter(Boolean)
+        .map(escapeRegExp);
+
+      if (tokens.length === 0) return { html: escapeHtml(fullText), found: false };
+
+      const sep = '[\\s\\W_]{1,25}';
+      const lengthsToTry = [tokens.length, 10, 6, 4].filter(n => n > 0 && n <= tokens.length);
+
+      for (const len of lengthsToTry) {
+        const pattern = new RegExp(tokens.slice(0, len).join(sep), 'i');
+        const match = pattern.exec(fullText);
+        if (match) {
+          const html = `${escapeHtml(fullText.slice(0, match.index))}<mark id="activeHighlight" class="source-highlight">${escapeHtml(match[0])}</mark>${escapeHtml(fullText.slice(match.index + match[0].length))}`;
+          return { html, found: true };
+        }
+      }
+
+      return { html: escapeHtml(fullText), found: false };
+    }
+
+    async function openSourceModal(citation) {
+      const backdrop = document.getElementById('sourceModalBackdrop');
+      const titleEl = document.getElementById('sourceModalTitle');
+      const subtitleEl = document.getElementById('sourceModalSubtitle');
+      const bodyEl = document.getElementById('sourceModalBody');
+
+      titleEl.textContent = citation.doc_id;
+      subtitleEl.textContent = `${citation.pasal || citation.section_path || ''} • valid_time: ${citation.valid_time || '-'} • status: ${citation.status || '-'}`;
+      bodyEl.textContent = 'Memuat dokumen lengkap...';
+      backdrop.classList.add('open');
+
+      try {
+        const res = await fetch(`/api/document/${encodeURIComponent(citation.doc_id)}`);
+        if (!res.ok) throw new Error(`Gagal memuat dokumen (${res.status})`);
+        const doc = await res.json();
+        if (doc.title && doc.title !== citation.doc_id) {
+          titleEl.textContent = `${citation.doc_id} — ${doc.title}`;
+        }
+
+        const rendered = renderHighlightedDocument(doc.content || '', citation.quote || '');
+        bodyEl.innerHTML = rendered.html;
+
+        if (rendered.found) {
+          requestAnimationFrame(() => setTimeout(scrollToHighlight, 60));
+        }
+      } catch (err) {
+        bodyEl.textContent = `Tidak dapat menampilkan dokumen lengkap: ${err.message}`;
+      }
+    }
+
+    function closeSourceModal() {
+      document.getElementById('sourceModalBackdrop').classList.remove('open');
+    }
+
+    function renderStructuredAnswer(container, answerStr) {
+      container.innerHTML = '';
+      const lines = String(answerStr || '').split('\n');
+      let currentUl = null;
+
+      lines.forEach(line => {
+        const trimmed = line.trim();
+        if (!trimmed) {
+          currentUl = null;
+          return;
+        }
+        if (/^[•\-*]\s+/.test(trimmed)) {
+          if (!currentUl) {
+            currentUl = document.createElement('ul');
+            container.appendChild(currentUl);
+          }
+          const li = document.createElement('li');
+          li.textContent = trimmed.replace(/^[•\-*]\s+/, '');
+          currentUl.appendChild(li);
+        } else {
+          currentUl = null;
+          const p = document.createElement('p');
+          p.textContent = trimmed;
+          container.appendChild(p);
+        }
+      });
+    }
 
     async function runQuery() {
       const qVal = queryInput.value.trim();
@@ -583,6 +1059,12 @@
       submitBtn.disabled = true;
 
       try {
+        const resultCard = document.getElementById('resultCard');
+        resultCard.style.display = 'block';
+        resultCard.classList.remove('reveal');
+        void resultCard.offsetWidth;
+        resultCard.classList.add('reveal');
+
         const asofVal = asofInput.value.trim();
         const payload = {
           query: queryInput.value,
@@ -604,7 +1086,8 @@
         vb.className = 'badge ' + (data.verdict === 'supported' ? 'supported' : 'unknown');
         document.getElementById('metaLine').textContent =
           `Config: ${data.config_id} | Backend: ${data.backend_type || '-'} | valid_time: ${data.valid_time || '-'} | Latency: ${data.latency_ms} ms | fallback: ${Boolean(data.fallback_used)}`;
-        document.getElementById('answerText').textContent = data.answer;
+
+        renderStructuredAnswer(document.getElementById('answerText'), data.answer);
         document.getElementById('abstainLine').textContent = data.abstain_reason ? `Alasan abstain: ${data.abstain_reason}` : '';
 
         const cl = document.getElementById('claimsList');
@@ -622,7 +1105,26 @@
         ct.innerHTML = '';
         (data.citations || []).forEach(c => {
           const li = document.createElement('li');
-          li.textContent = `${c.doc_id} (${c.pasal || c.section_path}, valid_time=${c.valid_time || '-'}, status=${c.status}): "${c.quote}"`;
+          const block = document.createElement('div');
+          block.className = 'citation-block';
+
+          const spanText = document.createElement('span');
+          spanText.className = 'citation-text';
+          spanText.textContent = `${c.doc_id} (${c.pasal || c.section_path}, valid_time=${c.valid_time || '-'}, status=${c.status}): "${c.quote}"`;
+
+          const actionRow = document.createElement('div');
+          actionRow.className = 'citation-actions';
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'view-source-btn';
+          btn.textContent = 'Lihat sumber';
+          btn.onclick = () => openSourceModal(c);
+
+          actionRow.appendChild(btn);
+          block.appendChild(spanText);
+          block.appendChild(actionRow);
+          li.appendChild(block);
           ct.appendChild(li);
         });
 
@@ -631,6 +1133,7 @@
         submitBtn.disabled = false;
       }
     }
+  
   </script>
 </body>
 </html>

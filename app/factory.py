@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
@@ -197,4 +197,37 @@ def create_app(
         lines = [l for l in trace_file.read_text(encoding="utf-8").splitlines() if l.strip()]
         return {"traces": [json.loads(l) for l in lines[-limit:][::-1]]}
 
+    @app.get("/api/document/{doc_id}")
+    def get_document(doc_id: str) -> dict[str, Any]:
+        doc = docs_by_id.get(doc_id)
+        if not doc:
+            md_path = Path("corpus_md") / f"{doc_id}.md"
+            if not md_path.exists():
+                raise HTTPException(status_code=404, detail=f"Dokumen {doc_id} tidak ditemukan.")
+            return {
+                "doc_id": doc_id,
+                "title": doc_id,
+                "content": md_path.read_text(encoding="utf-8"),
+            }
+
+        content = (
+            doc.get("text")
+            or doc.get("content")
+            or doc.get("body")
+            or doc.get("markdown")
+            or ""
+        )
+        if not content:
+            md_path = Path("corpus_md") / f"{doc_id}.md"
+            if md_path.exists():
+                content = md_path.read_text(encoding="utf-8")
+
+        return {
+            "doc_id": doc_id,
+            "title": doc.get("title") or doc_id,
+            "valid_time": doc.get("valid_time") or doc.get("effective_date"),
+            "status": doc.get("status"),
+            "content": content,
+        }
+    
     return app
