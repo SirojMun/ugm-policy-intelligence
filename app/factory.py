@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import os
+import threading
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal
@@ -16,11 +18,31 @@ from src.agents_pipeline import PolicyExperimentRunner, resolve_as_of_date
 from src.chunking import chunk_corpus, load_corpus
 from src.eval_harness import load_jsonl_rows
 from src.llm_backend import BaseLLMBackend, ExtractivePolicyBackend, HuggingFaceCausalBackend
-from src.retrieval import PolicyRetrievalIndex
+from src.retrieval import PolicyRetrievalIndex, build_index_cache_path
 from src.schemas import PolicyResponse, TraceSpan
 
 TRACE_LOG_PATH = Path("logs/api_traces.jsonl")
 STATIC_INDEX_PATH = Path(__file__).parent / "static" / "index.html"
+_DEFAULT_CACHE_DIR: Any = object()
+
+
+class _LazyRetrievalIndex:
+    """Thread-safe lazy proxy for secondary retrieval indexes built/loaded only on first access."""
+
+    def __init__(self, builder: Callable[[], PolicyRetrievalIndex]) -> None:
+        self._builder = builder
+        self._lock = threading.Lock()
+        self._instance: PolicyRetrievalIndex | None = None
+
+    def _get(self) -> PolicyRetrievalIndex:
+        if self._instance is None:
+            with self._lock:
+                if self._instance is None:
+                    self._instance = self._builder()
+        return self._instance
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._get(), name)
 
 
 class QueryRequest(BaseModel):
@@ -37,15 +59,34 @@ def create_app(
     backend_mode: str | None = None,
     trace_log_path: str | Path = TRACE_LOG_PATH,
     allow_hf_fallback: bool = True,
+    index_cache_dir: str | Path | None = _DEFAULT_CACHE_DIR,
 ) -> FastAPI:
     app = FastAPI(title="UGM Academic Policy Intelligence API", version="1.1.0")
     trace_file = Path(trace_log_path)
 
     docs = load_corpus(corpus_jsonl)
     docs_by_id = {d["doc_id"]: d for d in docs}
-    idx_fixed = PolicyRetrievalIndex(chunk_corpus(docs, "fixed"))
-    idx_head = PolicyRetrievalIndex(chunk_corpus(docs, "heading_aware"))
-    idx_hier = PolicyRetrievalIndex(chunk_corpus(docs, "hierarchical"))
+
+    eff_cache_dir: str | Path | None = (
+        (".cache/retrieval" if len(docs) >= 20 else None)
+        if index_cache_dir is _DEFAULT_CACHE_DIR
+        else index_cache_dir
+    )
+
+    def _load_strategy(strategy: Literal["fixed", "heading_aware", "hierarchical"]) -> PolicyRetrievalIndex:
+        cache_path = (
+            build_index_cache_path(corpus_jsonl, strategy, cache_dir=eff_cache_dir)
+            if eff_cache_dir is not None
+            else None
+        )
+        return PolicyRetrievalIndex.load_or_build(
+            lambda: chunk_corpus(docs, strategy),
+            cache_path=cache_path,
+        )
+
+    idx_hier = _load_strategy("hierarchical")
+    idx_fixed: Any = _LazyRetrievalIndex(lambda: _load_strategy("fixed"))
+    idx_head: Any = _LazyRetrievalIndex(lambda: _load_strategy("heading_aware"))
 
     train_examples: list[dict[str, str]] = []
     if Path(train_jsonl).exists():
@@ -91,6 +132,7 @@ def create_app(
         base_backend=base_be,
         peft_backend=peft_be,
         train_examples=train_examples,
+        index_version=f"ugm-v2-{len(docs)}docs",
     )
 
     def _runtime_metadata() -> dict[str, Any]:

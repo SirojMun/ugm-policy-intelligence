@@ -4,6 +4,7 @@ __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
+.cache/
 *.egg-info/
 build/
 
@@ -17,6 +18,7 @@ models/
 reports*/b0_b6_raw_outputs.jsonl
 
 # Runtime logs & OS junk
+/logs/
 data/logs/runtime_traces.jsonl
 *.log
 .DS_Store

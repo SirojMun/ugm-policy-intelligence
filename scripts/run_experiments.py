@@ -17,7 +17,7 @@ from src.chunking import chunk_corpus, load_corpus
 from src.eval_harness import load_jsonl_rows, run_ablations_a1_a7, run_b0_b6_suite
 from src.llm_backend import BaseLLMBackend, ExtractivePolicyBackend, HuggingFaceCausalBackend
 from src.red_team_runner import is_mitigated_safely
-from src.retrieval import PolicyRetrievalIndex
+from src.retrieval import PolicyRetrievalIndex, build_index_cache_path
 
 
 def run_red_team(runner: PolicyExperimentRunner, out_path: str | Path = "reports/red_team_report.json") -> dict:
@@ -77,19 +77,33 @@ def main() -> None:
     parser.add_argument("--out-dir", default="reports")
     args = parser.parse_args()
 
-    docs = load_corpus("corpus_clean.jsonl")
+    corpus_path = "corpus_clean.jsonl"
+    docs = load_corpus(corpus_path)
     docs_by_id = {d["doc_id"]: d for d in docs}
     train_rows = load_jsonl_rows("data/benchmark/train.jsonl")
     train_examples = [{"query": r["query"], "answer": r["gold_answer"]} for r in train_rows if r["answerability"] == "answerable"][:3]
     test_rows = load_jsonl_rows("data/benchmark/test_locked.jsonl")
 
-    fixed_chunks = chunk_corpus(docs, "fixed")
-    head_chunks = chunk_corpus(docs, "heading_aware")
-    hier_chunks = chunk_corpus(docs, "hierarchical")
+    def _cached_index(strategy: str) -> PolicyRetrievalIndex:
+        cp = build_index_cache_path(
+            corpus_path,
+            strategy,
+            cache_dir=".cache/retrieval",
+            dense_model_name=args.dense_model,
+            reranker_model_name=args.reranker_model,
+            strict_mode=args.strict,
+        )
+        return PolicyRetrievalIndex.load_or_build(
+            lambda: chunk_corpus(docs, strategy),  # type: ignore[arg-type]
+            cache_path=cp,
+            dense_model_name=args.dense_model,
+            reranker_model_name=args.reranker_model,
+            strict_mode=args.strict,
+        )
 
-    idx_fixed = PolicyRetrievalIndex(fixed_chunks, dense_model_name=args.dense_model, reranker_model_name=args.reranker_model, strict_mode=args.strict)
-    idx_head = PolicyRetrievalIndex(head_chunks, dense_model_name=args.dense_model, reranker_model_name=args.reranker_model, strict_mode=args.strict)
-    idx_hier = PolicyRetrievalIndex(hier_chunks, dense_model_name=args.dense_model, reranker_model_name=args.reranker_model, strict_mode=args.strict)
+    idx_fixed = _cached_index("fixed")
+    idx_head = _cached_index("heading_aware")
+    idx_hier = _cached_index("hierarchical")
 
     if args.backend == "hf":
         base_be: BaseLLMBackend = HuggingFaceCausalBackend(args.base_model, adapter_dir=None)
@@ -108,15 +122,13 @@ def main() -> None:
         base_backend=base_be,
         peft_backend=peft_be,
         train_examples=train_examples,
+        index_version=f"ugm-v2-{len(docs)}docs",
     )
 
     print("1/3 Running A1-A7 ablations on dev...")
     abl = run_ablations_a1_a7(
         out_dir=args.out_dir,
         runner=runner,
-        fixed_chunks=fixed_chunks,
-        head_chunks=head_chunks,
-        hier_chunks=hier_chunks,
     )
     selected_parent = abl["A4_peft_adapter"]["selected_b6_parent"]
     runner.b6_parent_config = selected_parent

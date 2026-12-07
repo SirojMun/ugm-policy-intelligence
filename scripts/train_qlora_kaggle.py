@@ -13,7 +13,7 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from src.chunking import chunk_corpus, load_corpus
-from src.retrieval import PolicyRetrievalIndex
+from src.retrieval import PolicyRetrievalIndex, build_index_cache_path
 
 
 def build_sft_dataset(
@@ -23,8 +23,11 @@ def build_sft_dataset(
 ) -> str:
     """Create strictly leak-free SFT examples from train.jsonl & retrieved corpus passages."""
     docs = load_corpus(corpus_jsonl)
-    chunks = chunk_corpus(docs, "hierarchical")
-    idx = PolicyRetrievalIndex(chunks)
+    cache_path = build_index_cache_path(corpus_jsonl, "hierarchical", cache_dir=".cache/retrieval")
+    idx = PolicyRetrievalIndex.load_or_build(
+        lambda: chunk_corpus(docs, "hierarchical"),
+        cache_path=cache_path,
+    )
 
     train_rows = [json.loads(l) for l in Path(train_jsonl).read_text(encoding="utf-8").splitlines() if l.strip()]
     out_path = Path(out_jsonl)

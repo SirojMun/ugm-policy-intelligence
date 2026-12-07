@@ -4,10 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import math
+import os
+import pickle
 import re
 import time
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Literal
 
 import numpy as np
@@ -20,6 +24,33 @@ from src.schemas import ChunkRecord, QrelEntry
 
 TOKEN_RE = re.compile(r"[a-z0-9]+", re.IGNORECASE)
 _SHARED_ENCODER_CACHE: dict[tuple[str, str], Any] = {}
+
+
+def _sha256_file_prefix(path: Path, length: int = 16) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        while chunk := fh.read(1024 * 1024):
+            h.update(chunk)
+    return h.hexdigest()[:length]
+
+
+def build_index_cache_path(
+    corpus_path: str | Path,
+    strategy: str,
+    cache_dir: str | Path = ".cache/retrieval",
+    dense_model_name: str | None = None,
+    reranker_model_name: str | None = None,
+    strict_mode: bool = False,
+) -> Path | None:
+    """Compute a deterministic cache file path keyed by corpus hash and index configuration."""
+    cp = Path(corpus_path)
+    if not cp.is_file():
+        return None
+    corpus_sig = _sha256_file_prefix(cp)
+    cfg_sig = hashlib.sha256(
+        f"v{PolicyRetrievalIndex.CACHE_FORMAT_VERSION}::{strategy}::{dense_model_name or 'tfidf_svd_lsa'}::{reranker_model_name or 'lexical_cross_scorer'}::{int(strict_mode)}".encode("utf-8")
+    ).hexdigest()[:12]
+    return Path(cache_dir) / f"{corpus_sig}_{strategy}_{cfg_sig}.pkl"
 
 
 def tokenize_id(text: str) -> list[str]:
@@ -90,6 +121,8 @@ def _matches_filters(chunk: ChunkRecord, filters: RetrievalFilters | None) -> bo
 class PolicyRetrievalIndex:
     """Unified index supporting BM25, Dense (SentenceTransformer or LSA CPU), Hybrid RRF, and Reranking."""
 
+    CACHE_FORMAT_VERSION = 1
+
     def __init__(
         self,
         chunks: list[ChunkRecord],
@@ -109,6 +142,8 @@ class PolicyRetrievalIndex:
         )
         eff_dense_model = dense_model_name or cfg.embedding_model
         eff_rerank_model = reranker_model_name or cfg.reranker_model
+        self._configured_dense_arg = eff_dense_model
+        self._configured_rerank_arg = eff_rerank_model
         self.strict_experiment_mode = bool(strict_mode or cfg.strict_experiment_mode or not cfg.fallback_enabled)
         self.embedding_model = eff_dense_model or "tfidf_svd_lsa"
         self.reranker_model = eff_rerank_model or "lexical_cross_scorer"
@@ -136,31 +171,14 @@ class PolicyRetrievalIndex:
         self._svd = None
 
         if eff_dense_model:
-            try:
-                import torch
-                from sentence_transformers import SentenceTransformer
-
-                device = "cuda" if torch.cuda.is_available() else "cpu"
-                cache_key = (f"st:{eff_dense_model}", device)
-                if cache_key not in _SHARED_ENCODER_CACHE:
-                    m = SentenceTransformer(eff_dense_model, device=device)
-                    if device == "cuda":
-                        m = m.half()
-                    _SHARED_ENCODER_CACHE[cache_key] = m
-                self._st_model = _SHARED_ENCODER_CACHE[cache_key]
+            self._init_dense_encoder(eff_dense_model)
+            if self._st_model is not None:
                 texts = [f"{c.section_path}\n{c.text[:1500]}" for c in self.chunks]
                 emb = self._st_model.encode(
                     texts, batch_size=64, normalize_embeddings=True, show_progress_bar=False
                 )
                 self.dense_matrix = np.asarray(emb, dtype=np.float32)
                 self.dense_backend = f"sentence_transformers:{eff_dense_model}"
-            except Exception as exc:
-                self._st_model = None
-                if self.strict_experiment_mode:
-                    raise RuntimeError(
-                        f"Strict retrieval mode failed loading dense model '{eff_dense_model}': {exc}"
-                    ) from exc
-                self.dense_fallback_used = True
 
         if self._st_model is None:
             texts = [f"{c.title} {c.section_path} {c.text}" for c in self.chunks]
@@ -176,25 +194,183 @@ class PolicyRetrievalIndex:
         self._cross_encoder = None
         self.reranker_backend = "lexical_cross_scorer"
         if eff_rerank_model:
-            try:
-                import torch
-                from sentence_transformers import CrossEncoder
-
-                device = "cuda" if torch.cuda.is_available() else "cpu"
-                cache_key = (f"ce:{eff_rerank_model}", device)
-                if cache_key not in _SHARED_ENCODER_CACHE:
-                    _SHARED_ENCODER_CACHE[cache_key] = CrossEncoder(eff_rerank_model, device=device, max_length=512)
-                self._cross_encoder = _SHARED_ENCODER_CACHE[cache_key]
-                self.reranker_backend = f"cross_encoder:{eff_rerank_model}"
-            except Exception as exc:
-                self._cross_encoder = None
-                if self.strict_experiment_mode:
-                    raise RuntimeError(
-                        f"Strict retrieval mode failed loading reranker '{eff_rerank_model}': {exc}"
-                    ) from exc
-                self.reranker_fallback_used = True
+            self._init_cross_encoder(eff_rerank_model)
 
         self.fallback_used = bool(self.dense_fallback_used or self.reranker_fallback_used)
+        self._init_runtime_caches()
+
+    def _init_dense_encoder(self, model_name: str) -> None:
+        try:
+            import torch
+            from sentence_transformers import SentenceTransformer
+
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+            cache_key = (f"st:{model_name}", device)
+            if cache_key not in _SHARED_ENCODER_CACHE:
+                m = SentenceTransformer(model_name, device=device)
+                if device == "cuda":
+                    m = m.half()
+                _SHARED_ENCODER_CACHE[cache_key] = m
+            self._st_model = _SHARED_ENCODER_CACHE[cache_key]
+        except Exception as exc:
+            self._st_model = None
+            if self.strict_experiment_mode:
+                raise RuntimeError(
+                    f"Strict retrieval mode failed loading dense model '{model_name}': {exc}"
+                ) from exc
+            self.dense_fallback_used = True
+
+    def _init_cross_encoder(self, model_name: str) -> None:
+        try:
+            import torch
+            from sentence_transformers import CrossEncoder
+
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+            cache_key = (f"ce:{model_name}", device)
+            if cache_key not in _SHARED_ENCODER_CACHE:
+                _SHARED_ENCODER_CACHE[cache_key] = CrossEncoder(model_name, device=device, max_length=512)
+            self._cross_encoder = _SHARED_ENCODER_CACHE[cache_key]
+            self.reranker_backend = f"cross_encoder:{model_name}"
+        except Exception as exc:
+            self._cross_encoder = None
+            if self.strict_experiment_mode:
+                raise RuntimeError(
+                    f"Strict retrieval mode failed loading reranker '{model_name}': {exc}"
+                ) from exc
+            self.reranker_fallback_used = True
+
+    def _init_runtime_caches(self) -> None:
+        """Precompute compact metadata arrays so filter masks run without per-chunk Python loops."""
+        self._doc_types_lower = tuple((c.doc_type or "").lower() for c in self.chunks)
+        self._years_arr = np.array(
+            [-1 if c.year is None else int(c.year) for c in self.chunks],
+            dtype=np.int32,
+        )
+        self._statuses = tuple(c.status for c in self.chunks)
+
+    def _build_filter_mask(self, filters: RetrievalFilters | None) -> np.ndarray | None:
+        if filters is None:
+            return None
+        n = len(self.chunks)
+        if n == 0:
+            return np.zeros(0, dtype=bool)
+        mask = np.ones(n, dtype=bool)
+        if filters.year_min is not None:
+            mask &= (self._years_arr >= 0) & (self._years_arr >= filters.year_min)
+        if filters.year_max is not None:
+            mask &= (self._years_arr >= 0) & (self._years_arr <= filters.year_max)
+        if filters.doc_type:
+            target_dt = filters.doc_type.lower()
+            mask &= np.fromiter((dt == target_dt for dt in self._doc_types_lower), dtype=bool, count=n)
+        if filters.exclude_statuses:
+            excl = set(filters.exclude_statuses)
+            mask &= np.fromiter((st not in excl for st in self._statuses), dtype=bool, count=n)
+        if filters.only_statuses:
+            incl = set(filters.only_statuses)
+            mask &= np.fromiter((st in incl for st in self._statuses), dtype=bool, count=n)
+        return mask
+
+    def save_cache(self, cache_path: str | Path) -> Path:
+        """Persist serialized BM25, TF-IDF/SVD, dense matrix, and chunks to disk atomically."""
+        target = Path(cache_path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "version": self.CACHE_FORMAT_VERSION,
+            "chunks": self.chunks,
+            "parent_map": self.parent_map,
+            "bm25": self.bm25,
+            "dense_matrix": self.dense_matrix,
+            "_tfidf": self._tfidf,
+            "_svd": self._svd,
+            "embedding_model": self.embedding_model,
+            "reranker_model": self.reranker_model,
+            "configured_dense_backend": self.configured_dense_backend,
+            "configured_reranker_backend": self.configured_reranker_backend,
+            "dense_backend": self.dense_backend,
+            "reranker_backend": self.reranker_backend,
+            "dense_fallback_used": self.dense_fallback_used,
+            "reranker_fallback_used": self.reranker_fallback_used,
+            "fallback_used": self.fallback_used,
+            "strict_experiment_mode": self.strict_experiment_mode,
+            "_configured_dense_arg": self._configured_dense_arg,
+            "_configured_rerank_arg": self._configured_rerank_arg,
+        }
+        tmp_path = target.with_name(f"{target.name}.tmp.{os.getpid()}")
+        with tmp_path.open("wb") as fh:
+            pickle.dump(payload, fh, protocol=pickle.HIGHEST_PROTOCOL)
+        os.replace(tmp_path, target)
+        return target
+
+    @classmethod
+    def load_cache(cls, cache_path: str | Path) -> PolicyRetrievalIndex:
+        """Restore an index cached via `save_cache`, reattaching optional encoders."""
+        with Path(cache_path).open("rb") as fh:
+            payload = pickle.load(fh)
+        if not isinstance(payload, dict) or payload.get("version") != cls.CACHE_FORMAT_VERSION:
+            raise ValueError(f"Unsupported retrieval cache format in {cache_path}")
+
+        obj = cls.__new__(cls)
+        obj.chunks = payload["chunks"]
+        obj.parent_map = payload["parent_map"]
+        obj.bm25 = payload["bm25"]
+        obj.dense_matrix = payload["dense_matrix"]
+        obj._tfidf = payload["_tfidf"]
+        obj._svd = payload["_svd"]
+        obj.embedding_model = payload["embedding_model"]
+        obj.reranker_model = payload["reranker_model"]
+        obj.configured_dense_backend = payload["configured_dense_backend"]
+        obj.configured_reranker_backend = payload["configured_reranker_backend"]
+        obj.dense_backend = payload["dense_backend"]
+        obj.reranker_backend = payload["reranker_backend"]
+        obj.dense_fallback_used = payload["dense_fallback_used"]
+        obj.reranker_fallback_used = payload["reranker_fallback_used"]
+        obj.fallback_used = payload["fallback_used"]
+        obj.strict_experiment_mode = payload["strict_experiment_mode"]
+        obj._configured_dense_arg = payload.get("_configured_dense_arg")
+        obj._configured_rerank_arg = payload.get("_configured_rerank_arg")
+        obj._st_model = None
+        obj._cross_encoder = None
+
+        if obj._configured_dense_arg and not obj.dense_fallback_used:
+            obj._init_dense_encoder(obj._configured_dense_arg)
+        if obj._configured_rerank_arg and not obj.reranker_fallback_used:
+            obj._init_cross_encoder(obj._configured_rerank_arg)
+
+        obj.fallback_used = bool(obj.dense_fallback_used or obj.reranker_fallback_used)
+        obj._init_runtime_caches()
+        return obj
+
+    @classmethod
+    def load_or_build(
+        cls,
+        chunks_or_factory: list[ChunkRecord] | Callable[[], list[ChunkRecord]],
+        cache_path: str | Path | None = None,
+        *,
+        dense_model_name: str | None = None,
+        reranker_model_name: str | None = None,
+        lsa_dim: int = 256,
+        config: RetrievalConfig | None = None,
+        strict_mode: bool = False,
+    ) -> PolicyRetrievalIndex:
+        """Load cached index from disk if valid, otherwise chunk/build and persist atomically."""
+        cp = Path(cache_path) if cache_path is not None else None
+        if cp is not None and cp.is_file():
+            try:
+                return cls.load_cache(cp)
+            except Exception:
+                pass
+        chunks = chunks_or_factory() if callable(chunks_or_factory) else chunks_or_factory
+        idx = cls(
+            chunks,
+            dense_model_name=dense_model_name,
+            reranker_model_name=reranker_model_name,
+            lsa_dim=lsa_dim,
+            config=config,
+            strict_mode=strict_mode,
+        )
+        if cp is not None:
+            idx.save_cache(cp)
+        return idx
 
     def retrieval_metadata(self) -> dict[str, Any]:
         """Expose configured vs actual retrieval backends and fallback provenance."""
@@ -223,30 +399,55 @@ class PolicyRetrievalIndex:
             return self.parent_map[chunk.parent_id].text
         return ""
 
+    def _select_top_scored(
+        self,
+        scores: np.ndarray,
+        top_k: int,
+        filters: RetrievalFilters | None,
+        source_retriever: str,
+    ) -> list[ScoredChunk]:
+        """Select top-k filtered chunks in O(N) via np.argpartition rather than full O(N log N) sort."""
+        if top_k <= 0 or scores.size == 0:
+            return []
+        mask = self._build_filter_mask(filters)
+        if mask is not None:
+            valid_idx = np.flatnonzero(mask)
+            if valid_idx.size == 0:
+                return []
+            sub = scores[valid_idx]
+            k = min(top_k, sub.size)
+            if sub.size > k:
+                part = np.argpartition(sub, -k)[-k:]
+                order = part[np.argsort(-sub[part], kind="stable")]
+            else:
+                order = np.argsort(-sub, kind="stable")
+            top_indices = valid_idx[order]
+        else:
+            k = min(top_k, scores.size)
+            if scores.size > k:
+                part = np.argpartition(scores, -k)[-k:]
+                top_indices = part[np.argsort(-scores[part], kind="stable")]
+            else:
+                top_indices = np.argsort(-scores, kind="stable")
+
+        return [
+            ScoredChunk(
+                chunk=self.chunks[int(idx)],
+                score=float(scores[int(idx)]),
+                source_retriever=source_retriever,
+                parent_text=self._expand_parent(self.chunks[int(idx)]),
+            )
+            for idx in top_indices
+        ]
+
     def search_bm25(
         self,
         query: str,
         top_k: int = 10,
         filters: RetrievalFilters | None = None,
     ) -> list[ScoredChunk]:
-        scores = self.bm25.get_scores(tokenize_id(query))
-        ranked_idx = np.argsort(scores)[::-1]
-        results: list[ScoredChunk] = []
-        for idx in ranked_idx:
-            ch = self.chunks[int(idx)]
-            if not _matches_filters(ch, filters):
-                continue
-            results.append(
-                ScoredChunk(
-                    chunk=ch,
-                    score=float(scores[int(idx)]),
-                    source_retriever="bm25",
-                    parent_text=self._expand_parent(ch),
-                )
-            )
-            if len(results) >= top_k:
-                break
-        return results
+        scores = np.asarray(self.bm25.get_scores(tokenize_id(query)), dtype=np.float32)
+        return self._select_top_scored(scores, top_k=top_k, filters=filters, source_retriever="bm25")
 
     def search_dense(
         self,
@@ -256,23 +457,7 @@ class PolicyRetrievalIndex:
     ) -> list[ScoredChunk]:
         q_vec = self._encode_query(query)
         scores = self.dense_matrix @ q_vec
-        ranked_idx = np.argsort(scores)[::-1]
-        results: list[ScoredChunk] = []
-        for idx in ranked_idx:
-            ch = self.chunks[int(idx)]
-            if not _matches_filters(ch, filters):
-                continue
-            results.append(
-                ScoredChunk(
-                    chunk=ch,
-                    score=float(scores[int(idx)]),
-                    source_retriever="dense",
-                    parent_text=self._expand_parent(ch),
-                )
-            )
-            if len(results) >= top_k:
-                break
-        return results
+        return self._select_top_scored(scores, top_k=top_k, filters=filters, source_retriever="dense")
 
     def search_hybrid(
         self,
@@ -337,6 +522,9 @@ class PolicyRetrievalIndex:
         q_tokens = set(t for t in q_raw_toks if t not in filler) or set(q_raw_toks)
         q_bigrams = set(zip(q_raw_toks, q_raw_toks[1:]))
         is_list_query = any(k in ql for k in ("apa saja", "sebutkan", "daftar", "meliputi", "jenis", "macam"))
+        is_rule_query = any(k in ql for k in ("syarat", "persyaratan", "prosedur", "ketentuan", "tata cara", "konversi", "sks", "wajib", "bagaimana"))
+        wants_template = any(k in ql for k in ("lampiran", "template", "formulir", "borang", "format", "contoh", "sampul", "pengesahan"))
+        wants_contact = any(k in ql for k in ("narahubung", "kontak", "email", "telepon", "wa"))
         mentions_pensiun = any(k in ql for k in ("pensiun", "purna tugas"))
         rescored: list[ScoredChunk] = []
         for rank_idx, item in enumerate(candidates):
@@ -355,11 +543,40 @@ class PolicyRetrievalIndex:
             pasal_bonus = 0.15 if (item.chunk.pasal and item.chunk.pasal.lower() in ql) else 0.0
             list_bonus = 0.10 if (is_list_query and re.search(r"\b(?:meliputi|terdiri atas)\s*:", body_l)) else 0.0
             overview_bonus = 0.08 if (is_list_query and re.search(r"\bpasal\s+[123]\b", (item.chunk.pasal or "").lower()) and re.search(r"\b(?:meliputi|terdiri atas)\s*:", body_l)) else 0.0
+            rule_bonus = (
+                0.10
+                if (
+                    is_rule_query
+                    and re.search(r"\b(?:persyaratan|syarat peserta|ketentuan umum|konversi|minimal\s+\d+\s*sks|ipk\s*[≥>=])", body_l)
+                )
+                else 0.0
+            )
+            boilerplate_penalty = 0.0
+            if not wants_template:
+                if "lampiran" in sec_l:
+                    boilerplate_penalty -= 0.08
+                if re.search(r"(?:\.{6,}|-{5,}|_{5,}|halaman pengesahan|contoh sampul|disusun oleh\s*[:\-]|\[nama mahasiswa\])", body_l):
+                    boilerplate_penalty -= 0.22
+                if "daftar isi" in body_l and body_l.count("...") >= 2:
+                    boilerplate_penalty -= 0.20
+            if not wants_contact and is_rule_query and "narahubung" in body_l and "syarat" not in body_l:
+                boilerplate_penalty -= 0.10
             audience_penalty = -0.10 if (not mentions_pensiun and "pensiunan" in sec_l and "dosen tetap" in ql) else (
                 -0.06 if (not mentions_pensiun and "pensiunan" in sec_l and "dosen" in ql) else 0.0
             )
             rrf_prior = 1.0 / (10.0 + rank_idx)
-            final_score = 0.48 * uni_overlap + 0.15 * title_overlap + 0.25 * bi_overlap + pasal_bonus + list_bonus + overview_bonus + audience_penalty + 0.12 * rrf_prior
+            final_score = (
+                0.48 * uni_overlap
+                + 0.15 * title_overlap
+                + 0.25 * bi_overlap
+                + pasal_bonus
+                + list_bonus
+                + overview_bonus
+                + rule_bonus
+                + boilerplate_penalty
+                + audience_penalty
+                + 0.12 * rrf_prior
+            )
 
             rescored.append(
                 ScoredChunk(
