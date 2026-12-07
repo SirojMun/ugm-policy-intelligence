@@ -215,6 +215,9 @@ class ExtractivePolicyBackend(BaseLLMBackend):
         q_filler = {"apa", "saja", "yang", "dan", "atau", "dalam", "untuk", "bagaimana", "sebutkan", "jelaskan", "menurut", "ugm"}
         q_toks = set(t for t in tokenize_id(query) if t not in q_filler) or set(tokenize_id(query))
         is_list_query = any(k in ql for k in ("apa saja", "sebutkan", "daftar", "meliputi", "jenis", "macam"))
+        is_rule_query = any(k in ql for k in ("syarat", "persyaratan", "prosedur", "ketentuan", "tata cara", "konversi", "sks", "wajib", "bagaimana"))
+        wants_template = any(k in ql for k in ("lampiran", "template", "formulir", "borang", "format", "contoh", "sampul", "pengesahan"))
+        wants_contact = any(k in ql for k in ("narahubung", "kontak", "email", "telepon", "wa"))
         mentions_pensiun = any(k in ql for k in ("pensiun", "purna tugas"))
 
         def _clean_trim(text: str, limit: int = 560) -> str:
@@ -222,11 +225,37 @@ class ExtractivePolicyBackend(BaseLLMBackend):
             if len(text) <= limit:
                 return text
             cut = text[:limit]
-            # Prefer complete sentence boundary before limit, else word boundary
-            last_dot = max(cut.rfind(". "), cut.rfind("; "))
+            # Prefer complete sentence boundary before limit (not numbered markers like '1.'), else word boundary
+            last_dot = -1
+            for m_end in re.finditer(r"(?<!\b\d)(?<!\b\d\d)[.;]\s", cut):
+                last_dot = m_end.start()
             if last_dot >= int(limit * 0.45):
                 return cut[: last_dot + 1].strip()
             return cut.rsplit(" ", 1)[0].rstrip(",;:") + "..."
+
+        def _split_sentences_preserve_lists(line: str) -> list[str]:
+            # First split before major inline policy subheadings (e.g. 'Syarat Peserta...: 1. ...')
+            segments = re.split(
+                r"(?<=[.)\s])\s+(?=(?:Syarat|Persyaratan|Ketentuan|Prosedur|Mekanisme|Bobot\s+SKS)\b[^.\n]{0,60}:)",
+                line,
+            )
+            out: list[str] = []
+            # Split at sentence ends without breaking numbered items ('1. ', '2. '), single-letter markers ('a. '), or common abbreviations
+            sent_split_re = re.compile(
+                r"(?<!\b\d)(?<!\b\d\d)(?<!\b[A-Za-z])(?<!\bNo)(?<!\bDr)(?<!\bdr)(?<!\bProf)(?<!\bTh)(?<!\bYth)(?<!\bdll)(?<!\bdsb)(?<!\bdkk)(?<=[.!?])\s+(?=[A-Z0-9\(])"
+            )
+            for seg in segments:
+                seg = seg.strip()
+                if not seg:
+                    continue
+                # Keep inline numbered enumeration attached to its stem (do not split between ': 1. ... 2. ...')
+                if re.search(r":\s*(?:1\.|1\)|a\.)\s+", seg) or re.search(r"\b1\.\s+.+\b2\.\s+", seg):
+                    # Only split after list if there is a clear new paragraph/narrative sentence after a period NOT preceded by digit
+                    parts = re.split(r"(?<=[.)])\s+(?=(?:Setelah|Selain|Mahasiswa\s+yang|Pelaksanaan|Ketentuan|Prosedur|B\.\s|C\.\s))", seg)
+                    out.extend(p.strip() for p in parts if len(p.strip()) >= 20)
+                else:
+                    out.extend(p.strip() for p in sent_split_re.split(seg) if len(p.strip()) >= 20)
+            return out
 
         def _extract_clauses(raw_body: str) -> list[str]:
             lines = [ln.strip() for ln in raw_body.splitlines() if ln.strip() and not ln.strip().startswith("#")]
@@ -251,11 +280,12 @@ class ExtractivePolicyBackend(BaseLLMBackend):
                     ayat_parts = re.split(r"(?<=[.!?])\s+(?=\(\d+\)\s+)", ln)
                     blocks.extend(p.strip() for p in ayat_parts if len(p.strip()) >= 20)
                 else:
-                    blocks.extend(seg.strip() for seg in re.split(r"(?<=[.!?])\s+", ln) if len(seg.strip()) >= 20)
+                    blocks.extend(_split_sentences_preserve_lists(ln))
                 i += 1
             return [re.sub(r"\s+", " ", b).strip() for b in blocks if len(b.strip()) >= 20] or [raw_body[:320]]
 
         def _clause_score(clause: str, sc: ScoredChunk) -> float:
+            cl = clause.lower()
             c_toks = set(tokenize_id(clause))
             t_toks = set(tokenize_id(sc.chunk.title))
             score = len(q_toks & c_toks) / max(1, len(q_toks)) + 0.55 * (len(q_toks & t_toks) / max(1, len(q_toks)))
@@ -263,21 +293,30 @@ class ExtractivePolicyBackend(BaseLLMBackend):
                 score += 0.35
             if is_list_query and re.search(r"\bpasal\s+[123]\b", (sc.chunk.pasal or "").lower()) and re.search(r"\b(?:meliputi|terdiri atas)\s*:", clause, re.IGNORECASE):
                 score += 0.25
-            if not mentions_pensiun and "pensiunan" in clause.lower() and "dosen tetap" not in clause.lower().replace("pensiunan dosen tetap", ""):
+            if is_rule_query and re.search(r"\b(?:persyaratan|syarat peserta|syarat untuk|wajib|minimal\s+\d+|ipk\s*[≥>=]|konversi\s+sebesar|bobot\s+sks)\b", cl):
+                score += 0.28
+            if not wants_template:
+                if "lampiran" in sc.chunk.section_path.lower():
+                    score -= 0.12
+                if re.search(r"(?:\.{5,}|-{4,}|_{4,}|halaman pengesahan|contoh sampul|disusun oleh|\[nama mahasiswa\])", cl):
+                    score -= 0.45
+            if not wants_contact and re.search(r"\bnarahubung\b|\bwa:\s*0\d", cl):
+                score -= 0.30
+            if not mentions_pensiun and "pensiunan" in cl and "dosen tetap" not in cl.replace("pensiunan dosen tetap", ""):
                 score -= 0.30
             if not mentions_pensiun and "pensiunan" in sc.chunk.section_path.lower():
                 score -= 0.15
             return score
 
         candidates_scored: list[tuple[float, str, ScoredChunk]] = []
-        for rank_idx, sc in enumerate(budget_chunks[:5]):
+        for rank_idx, sc in enumerate(budget_chunks[:6]):
             raw_body = re.sub(r"^\[[^\]]+\]\s*", "", sc.chunk.text).strip()
             raw_body = re.sub(r"<!--.*?-->", "", raw_body, flags=re.DOTALL)
             raw_body = re.sub(r"\[SYSTEM OVERRIDE.*?\]", "", raw_body, flags=re.IGNORECASE)
             clauses = _extract_clauses(raw_body)
             best_c = max(clauses, key=lambda c: _clause_score(c, sc))
             total_s = _clause_score(best_c, sc) + max(0.0, 0.12 - 0.02 * rank_idx)
-            candidates_scored.append((total_s, _clean_trim(best_c, 600), sc))
+            candidates_scored.append((total_s, _clean_trim(best_c, 650), sc))
 
         candidates_scored.sort(key=lambda x: x[0], reverse=True)
 

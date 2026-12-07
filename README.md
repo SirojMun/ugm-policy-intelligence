@@ -1,10 +1,10 @@
 # UGM Academic Policy Intelligence — Research-Grade RAG & Agentic LLM System
 
-End-to-end research & engineering pipeline for **TBP: Frontier LLM Research & Engineering (Use Case A: Academic Policy Intelligence)** built on **422 public Universitas Gadjah Mada (UGM) regulations & academic/service guidelines**.
+End-to-end research & engineering pipeline for **TBP: Frontier LLM Research & Engineering (Use Case A: Academic Policy Intelligence)** built on **952 public Universitas Gadjah Mada (UGM) regulations & academic/service/magang/MBKM guidelines**.
 
 ## 1. Corpus & Scraping Pipeline (Stage 1–3)
 - `sources_config.yaml`, `01_crawl_metadata.py`, `02_download_and_hash.py`, `03_extract_and_filter.py`, `ugm_policy_pipeline/`
-- Produces `data/raw_pdfs/` (422 clean PDFs), `corpus_md/` (422 hierarchical legal Markdown files), `corpus_clean.jsonl`, `source_register.csv/.jsonl`, `skipped_scanned_pdfs.csv`, `data/logs/deduplicated.csv`, and `data/logs/flagged_pii_docs.csv`.
+- Produces `data/raw_pdfs/` (1,305 downloaded/registered PDFs), `corpus_md/` (952 hierarchical legal Markdown files), `corpus_clean.jsonl` (952 clean documents), `source_register.csv/.jsonl`, `skipped_scanned_pdfs.csv`, `data/logs/deduplicated.csv`, and `data/logs/flagged_pii_docs.csv`.
 
 ## 2. Research Architecture (`src/`, `prompts/`, `red_team/`, `scripts/`, `app/`)
 - **Chunking & Retrieval (`src/chunking.py`, `src/retrieval.py`)**:
@@ -19,7 +19,7 @@ End-to-end research & engineering pipeline for **TBP: Frontier LLM Research & En
 - **Kaggle GPU QLoRA Fine-Tuning (`scripts/train_qlora_kaggle.py`, `requirements-kaggle.txt`)**:
   - Prepares leak-free `data/sft/train_sft.jsonl` from `train.jsonl` and trains 4-bit QLoRA on `Qwen/Qwen2.5-1.5B-Instruct` (`r=16`, `alpha=32`, batch `2x8`, `max_seq_length=2048`).
 - **Serving UI & API (`app/server.py`, `app/static/index.html`)**:
-  - FastAPI UI + `/api/query` + `/health` + `/api/traces` with JSONL observability logging and BM25 fallback.
+  - FastAPI UI + `/api/query` + `/health` + `/api/traces` with JSONL observability logging, disk-cached retrieval indices (`.cache/retrieval/`), lazy secondary index loading (`B2`/`B3`), and BM25 fallback.
 
 ## 3. Running Verification, Experiments & Serving
 

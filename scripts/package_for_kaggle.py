@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import shutil
 import zipfile
 from pathlib import Path
 
@@ -42,6 +43,11 @@ def build_kaggle_bundle(out_zip: str | Path = "dist/ugm_policy_kaggle_bundle.zip
             for fp in sorted(dp.rglob("*")):
                 if fp.is_file() and "__pycache__" not in fp.parts:
                     zf.write(fp, arcname=str(fp.relative_to(root)))
+
+    if Path(out_zip) == Path("dist/ugm_policy_kaggle_bundle.zip"):
+        staging_zip = root / "dist" / "kaggle_dataset" / "ugm_policy_kaggle_bundle.zip"
+        if staging_zip.parent.exists():
+            shutil.copy2(out_path, staging_zip)
 
     return out_path
 

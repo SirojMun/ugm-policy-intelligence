@@ -360,3 +360,125 @@ def test_extractive_enumeration_and_dedup():
     assert resp.verdict == "supported"
     assert "meliputi:" in resp.answer and "teknologi informasi" in resp.answer
     assert "Berdasarkan " in resp.answer
+
+
+def test_retrieval_disk_cache_and_argpartition_filter_equivalence(tmp_path: Path):
+    from src.retrieval import build_index_cache_path
+
+    docs = _sample_docs()
+    docs.append(
+        {
+            "doc_id": "UGM_PR_UNKN_YEAR",
+            "title": "Pedoman Tanpa Tahun",
+            "doc_type": "Pedoman Akademik",
+            "year": None,
+            "valid_time": "",
+            "status": "Berlaku",
+            "version": "original",
+            "usage_rights": "Public Academic Regulation - UGM",
+            "related_regulations": [],
+            "text": "# Pedoman Tanpa Tahun\n\n### Pasal 1\n\nFasilitas ruang kerja mahasiswa dan dosen.",
+        }
+    )
+    corpus_fp = tmp_path / "corpus.jsonl"
+    corpus_fp.write_text("\n".join(json.dumps(d) for d in docs) + "\n", encoding="utf-8")
+
+    cache_path = build_index_cache_path(corpus_fp, "hierarchical", cache_dir=tmp_path / "idx_cache")
+    assert cache_path is not None
+
+    calls = 0
+
+    def _make_chunks():
+        nonlocal calls
+        calls += 1
+        return chunk_corpus(docs, "hierarchical")
+
+    idx1 = PolicyRetrievalIndex.load_or_build(_make_chunks, cache_path=cache_path)
+    assert calls == 1 and cache_path.is_file()
+
+    def _fail_if_called():
+        raise AssertionError("chunks_or_factory must not run on warm cache hit")
+
+    idx2 = PolicyRetrievalIndex.load_or_build(_fail_if_called, cache_path=cache_path)
+    assert len(idx2.chunks) == len(idx1.chunks)
+    assert idx2.dense_backend == idx1.dense_backend
+
+    # Verify filter mask matches year bounds & excludes unknown-year docs identically
+    flt = RetrievalFilters(doc_type="Peraturan Rektor", year_min=2025, exclude_statuses=("Dicabut",))
+    for mode in ("bm25", "dense", "hybrid_rerank"):
+        hits_1 = idx1.retrieve("fasilitas dosen", mode=mode, top_k=5, filters=flt)
+        hits_2 = idx2.retrieve("fasilitas dosen", mode=mode, top_k=5, filters=flt)
+        assert [h.chunk.chunk_id for h in hits_1] == [h.chunk.chunk_id for h in hits_2]
+        assert all(h.chunk.year is not None and h.chunk.year >= 2025 and h.chunk.status != "Dicabut" for h in hits_1)
+
+    # Corpus update invalidates cache key cleanly
+    corpus_fp.write_text(corpus_fp.read_text(encoding="utf-8") + json.dumps(docs[0]) + "\n", encoding="utf-8")
+    cache_path_2 = build_index_cache_path(corpus_fp, "hierarchical", cache_dir=tmp_path / "idx_cache")
+    assert cache_path_2 != cache_path
+
+
+def test_create_app_lazy_secondary_indexes_and_disk_cache(tmp_path: Path):
+    docs = _sample_docs()
+    corpus_fp = tmp_path / "corpus.jsonl"
+    corpus_fp.write_text("\n".join(json.dumps(d) for d in docs) + "\n", encoding="utf-8")
+    cache_dir = tmp_path / "cache"
+
+    app = create_app(
+        corpus_jsonl=corpus_fp,
+        train_jsonl="data/benchmark/train.jsonl",
+        backend_mode="extractive",
+        trace_log_path=tmp_path / "traces.jsonl",
+        index_cache_dir=cache_dir,
+    )
+    client = TestClient(app)
+
+    # Hierarchical index cached eagerly; fixed & heading caches not even materialized yet
+    assert len(list(cache_dir.glob("*_hierarchical_*.pkl"))) == 1
+    assert len(list(cache_dir.glob("*_fixed_*.pkl"))) == 0
+    assert len(list(cache_dir.glob("*_heading_aware_*.pkl"))) == 0
+
+    # B6 query uses only hierarchical index
+    r_b6 = client.post("/api/query", json={"query": "Apa fasilitas dosen tetap?", "config_id": "B6"})
+    assert r_b6.status_code == 200 and r_b6.json()["verdict"] == "supported"
+    assert len(list(cache_dir.glob("*_fixed_*.pkl"))) == 0
+
+    # B2 query triggers lazy build & disk cache of fixed index
+    r_b2 = client.post("/api/query", json={"query": "Apa fasilitas dosen tetap?", "config_id": "B2"})
+    assert r_b2.status_code == 200
+    assert len(list(cache_dir.glob("*_fixed_*.pkl"))) == 1
+
+
+def test_extractive_preserves_inline_numbered_requirements_and_deprioritizes_lampiran():
+    docs = [
+        {
+            "doc_id": "UGM_PED_MAG_TEST",
+            "title": "Panduan Kerja Praktik Test",
+            "doc_type": "Pedoman Akademik",
+            "year": 2025,
+            "valid_time": "2025-05-06",
+            "status": "Berlaku",
+            "version": "original",
+            "usage_rights": "Public Academic Regulation - UGM",
+            "related_regulations": [],
+            "text": (
+                "# Panduan Kerja Praktik Test\n\n"
+                "## BAB I — KETENTUAN UMUM\n\n"
+                "Narahubung: Bagian Akademik WA: 081234567890.\n"
+                "Syarat Peserta Kerja Praktik: 1. Mahasiswa aktif terdaftar di PDDIKTI. 2. Minimal 80 SKS dengan IPK >= 2,00.\n\n"
+                "## LAMPIRAN\n\n"
+                "Lampiran 1. Contoh Halaman Pengesahan Kerja Praktik.\n"
+                "Disusun Oleh: ----Nama Mahasiswa---- Telah memenuhi syarat Kerja Praktik ..........\n"
+            ),
+        }
+    ]
+    runner = PolicyExperimentRunner(
+        docs_by_id={d["doc_id"]: d for d in docs},
+        fixed_index=PolicyRetrievalIndex(chunk_corpus(docs, "fixed")),
+        heading_index=PolicyRetrievalIndex(chunk_corpus(docs, "heading_aware")),
+        hierarchical_index=PolicyRetrievalIndex(chunk_corpus(docs, "hierarchical")),
+    )
+    resp = runner.run("B6", "Apa syarat kerja praktik mahasiswa?")
+    assert resp.verdict == "supported"
+    assert "Minimal 80 SKS" in resp.answer
+    assert "Halaman Pengesahan" not in resp.answer
+    assert "Narahubung" not in resp.answer

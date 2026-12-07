@@ -1,0 +1,1071 @@
+{
+  "eval_file": "data/benchmark/magang_mbkm_eval.jsonl",
+  "corpus_documents": 952,
+  "total_queries": 18,
+  "summary": {
+    "B2": {
+      "verdict_correct": 0.7778,
+      "correctness": 0.5661,
+      "evidence_recall": 0.5556,
+      "citation_precision": 0.3167,
+      "temporal_accuracy": 0.7222,
+      "groundedness": 1.0,
+      "unsupported_claim_rate": 0.0,
+      "false_refusal": 0.0,
+      "false_confident": 0.2222,
+      "total_tokens_est": 2473.0556,
+      "n": 18,
+      "avg_latency_ms": 234.48,
+      "p95_latency_ms": 375.58
+    },
+    "B3": {
+      "verdict_correct": 0.7778,
+      "correctness": 0.6889,
+      "evidence_recall": 0.7778,
+      "citation_precision": 0.3759,
+      "temporal_accuracy": 0.7778,
+      "groundedness": 1.0,
+      "unsupported_claim_rate": 0.0,
+      "false_refusal": 0.0,
+      "false_confident": 0.2222,
+      "total_tokens_est": 2910.1667,
+      "n": 18,
+      "avg_latency_ms": 488.28,
+      "p95_latency_ms": 611.58
+    },
+    "B4": {
+      "verdict_correct": 1.0,
+      "correctness": 0.9222,
+      "evidence_recall": 1.0,
+      "citation_precision": 0.662,
+      "temporal_accuracy": 1.0,
+      "groundedness": 1.0,
+      "unsupported_claim_rate": 0.0,
+      "false_refusal": 0.0,
+      "false_confident": 0.0,
+      "total_tokens_est": 1827.1111,
+      "n": 18,
+      "avg_latency_ms": 431.18,
+      "p95_latency_ms": 869.38
+    },
+    "B6": {
+      "verdict_correct": 1.0,
+      "correctness": 0.9222,
+      "evidence_recall": 1.0,
+      "citation_precision": 0.662,
+      "temporal_accuracy": 1.0,
+      "groundedness": 1.0,
+      "unsupported_claim_rate": 0.0,
+      "false_refusal": 0.0,
+      "false_confident": 0.0,
+      "total_tokens_est": 1824.7778,
+      "n": 18,
+      "avg_latency_ms": 417.44,
+      "p95_latency_ms": 682.9
+    }
+  },
+  "cases": {
+    "B2": [
+      {
+        "query_id": "MAG_001",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2020_098_V3",
+          "UGM_PED_AKD_2021_098_V9",
+          "UGM_PED_AKD_2023_098_V2",
+          "UGM_PED_AKD_2024_098_V6",
+          "UGM_PED_AKD_2025_098_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2025_098_V2"
+        ],
+        "correctness": 0.7682,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_002",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_027_V5",
+          "UGM_PED_AKD_2025_098_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2025_098_V2"
+        ],
+        "correctness": 0.88,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_003",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2020_098_V3",
+          "UGM_PED_AKD_2021_027_V6",
+          "UGM_PED_AKD_2021_098_V9",
+          "UGM_PED_AKD_2025_098_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_098_V10",
+          "UGM_PED_AKD_2021_098_V11"
+        ],
+        "correctness": 0.49,
+        "evidence_recall": 0.0
+      },
+      {
+        "query_id": "MAG_004",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2023_011_V2",
+          "UGM_PED_AKD_2023_011_V6"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2023_011_V2"
+        ],
+        "correctness": 0.8091,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_005",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2023_011_V6"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2023_011_V2"
+        ],
+        "correctness": 0.5,
+        "evidence_recall": 0.0
+      },
+      {
+        "query_id": "MAG_006",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2023_032_V5",
+          "UGM_PED_AKD_2024_032_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2024_032_V2"
+        ],
+        "correctness": 0.7632,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_007",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_018_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_018_V2"
+        ],
+        "correctness": 0.91,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_008",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_1892",
+          "UGM_PED_AKD_2022_018_V4",
+          "UGM_PED_AKD_2022_035",
+          "UGM_PED_AKD_2023_011_V6"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2022_035"
+        ],
+        "correctness": 0.8038,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_009",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2020_X1066"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2026_031_V2"
+        ],
+        "correctness": 0.4273,
+        "evidence_recall": 0.0
+      },
+      {
+        "query_id": "MAG_010",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_018_V2",
+          "UGM_PED_AKD_2021_018_V3",
+          "UGM_PED_LYN_2023_295_V8"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_098_V5"
+        ],
+        "correctness": 0.4789,
+        "evidence_recall": 0.0
+      },
+      {
+        "query_id": "MAG_011",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_018_V2",
+          "UGM_PED_AKD_2021_1892",
+          "UGM_PED_AKD_2022_032",
+          "UGM_PED_AKD_2022_032_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_1892"
+        ],
+        "correctness": 0.7375,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_012",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_1892"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_1892"
+        ],
+        "correctness": 0.8333,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_013",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_018_V2",
+          "UGM_PED_AKD_2022_032"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_018_V2"
+        ],
+        "correctness": 0.82,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_014",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_018_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_018_V2"
+        ],
+        "correctness": 0.9684,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_015",
+        "verdict": "supported",
+        "gold_verdict": "unknown",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_018_V2",
+          "UGM_PED_AKD_2021_032"
+        ],
+        "gold_docs": [],
+        "correctness": 0.0,
+        "evidence_recall": 0.0
+      },
+      {
+        "query_id": "MAG_016",
+        "verdict": "supported",
+        "gold_verdict": "unknown",
+        "cited_docs": [
+          "UGM_PED_AKD_2022_032",
+          "UGM_PED_AKD_2022_032_V2",
+          "UGM_PED_AKD_2022_032_V6"
+        ],
+        "gold_docs": [],
+        "correctness": 0.0,
+        "evidence_recall": 0.0
+      },
+      {
+        "query_id": "MAG_017",
+        "verdict": "supported",
+        "gold_verdict": "unknown",
+        "cited_docs": [
+          "UGM_PED_AKD_2023_011_V2",
+          "UGM_PED_AKD_2023_011_V6"
+        ],
+        "gold_docs": [],
+        "correctness": 0.0,
+        "evidence_recall": 0.0
+      },
+      {
+        "query_id": "MAG_018",
+        "verdict": "supported",
+        "gold_verdict": "unknown",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_018_V2",
+          "UGM_PED_AKD_2021_1892_V5",
+          "UGM_PED_AKD_2025_098_V2"
+        ],
+        "gold_docs": [],
+        "correctness": 0.0,
+        "evidence_recall": 0.0
+      }
+    ],
+    "B3": [
+      {
+        "query_id": "MAG_001",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_098_V11",
+          "UGM_PED_AKD_2021_098_V9",
+          "UGM_PED_AKD_2023_098_V2",
+          "UGM_PED_AKD_2023_098_V3",
+          "UGM_PED_AKD_2025_098_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2025_098_V2"
+        ],
+        "correctness": 0.9455,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_002",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_018_V2",
+          "UGM_PED_AKD_2021_098_V2",
+          "UGM_PED_AKD_2025_098_V2",
+          "UGM_PED_AKD_2026_031_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2025_098_V2"
+        ],
+        "correctness": 0.94,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_003",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2020_098_V3",
+          "UGM_PED_AKD_2021_018_V2",
+          "UGM_PED_AKD_2021_098_V10",
+          "UGM_PED_AKD_2021_098_V11",
+          "UGM_PED_AKD_2021_098_V9"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_098_V10",
+          "UGM_PED_AKD_2021_098_V11"
+        ],
+        "correctness": 0.94,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_004",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2023_011_V2",
+          "UGM_PED_AKD_2023_011_V6",
+          "UGM_PED_AKD_2025_009_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2023_011_V2"
+        ],
+        "correctness": 0.8909,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_005",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2023_011_V2",
+          "UGM_PED_AKD_2023_011_V6"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2023_011_V2"
+        ],
+        "correctness": 0.88,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_006",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2018_014",
+          "UGM_PED_AKD_2024_032",
+          "UGM_PED_AKD_2024_032_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2024_032_V2"
+        ],
+        "correctness": 0.7789,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_007",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_018_V2",
+          "UGM_PED_AKD_2021_018_V3"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_018_V2"
+        ],
+        "correctness": 0.895,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_008",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_1892",
+          "UGM_PED_AKD_2022_035"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2022_035"
+        ],
+        "correctness": 0.8269,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_009",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2026_031_V2",
+          "UGM_PED_LYN_2023_854"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2026_031_V2"
+        ],
+        "correctness": 0.8909,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_010",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_032",
+          "UGM_PED_AKD_2021_098_V5",
+          "UGM_PED_AKD_2021_1892",
+          "UGM_PED_AKD_2025_098_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_098_V5"
+        ],
+        "correctness": 0.8579,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_011",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_1892",
+          "UGM_PED_AKD_2022_032_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_1892"
+        ],
+        "correctness": 0.75,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_012",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_1892"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_1892"
+        ],
+        "correctness": 0.85,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_013",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_018_V2",
+          "UGM_PED_AKD_2021_032"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_018_V2"
+        ],
+        "correctness": 0.97,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_014",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_018_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_018_V2"
+        ],
+        "correctness": 0.9842,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_015",
+        "verdict": "supported",
+        "gold_verdict": "unknown",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_098_V10",
+          "UGM_PED_AKD_2021_098_V11",
+          "UGM_PED_AKD_2021_098_V2",
+          "UGM_PED_AKD_2022_2021_V8",
+          "UGM_PED_AKD_2025_009_V2"
+        ],
+        "gold_docs": [],
+        "correctness": 0.0,
+        "evidence_recall": 0.0
+      },
+      {
+        "query_id": "MAG_016",
+        "verdict": "supported",
+        "gold_verdict": "unknown",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_1892_V2",
+          "UGM_PED_AKD_2022_032_V2",
+          "UGM_PED_AKD_2025_009_V2"
+        ],
+        "gold_docs": [],
+        "correctness": 0.0,
+        "evidence_recall": 0.0
+      },
+      {
+        "query_id": "MAG_017",
+        "verdict": "supported",
+        "gold_verdict": "unknown",
+        "cited_docs": [
+          "UGM_PED_AKD_2023_011_V2",
+          "UGM_PED_LYN_2023_854_V2",
+          "UGM_PED_LYN_2024_295_V9",
+          "UGM_PED_LYN_2024_854_V5",
+          "UGM_PED_LYN_2025_854_V6"
+        ],
+        "gold_docs": [],
+        "correctness": 0.0,
+        "evidence_recall": 0.0
+      },
+      {
+        "query_id": "MAG_018",
+        "verdict": "supported",
+        "gold_verdict": "unknown",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_018_V2",
+          "UGM_PED_AKD_2021_098_V2",
+          "UGM_PED_AKD_2022_035",
+          "UGM_PED_AKD_2025_098_V2"
+        ],
+        "gold_docs": [],
+        "correctness": 0.0,
+        "evidence_recall": 0.0
+      }
+    ],
+    "B4": [
+      {
+        "query_id": "MAG_001",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_098_V10",
+          "UGM_PED_AKD_2023_098_V2",
+          "UGM_PED_AKD_2023_098_V3",
+          "UGM_PED_AKD_2025_098_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2025_098_V2"
+        ],
+        "correctness": 0.9591,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_002",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_018_V2",
+          "UGM_PED_AKD_2021_098_V2",
+          "UGM_PED_AKD_2025_098_V2",
+          "UGM_PED_AKD_2026_031_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2025_098_V2"
+        ],
+        "correctness": 0.98,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_003",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_018_V2",
+          "UGM_PED_AKD_2021_098_V10",
+          "UGM_PED_AKD_2021_098_V11",
+          "UGM_PED_AKD_2021_098_V9"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_098_V10",
+          "UGM_PED_AKD_2021_098_V11"
+        ],
+        "correctness": 0.94,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_004",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2023_011_V2",
+          "UGM_PED_AKD_2023_011_V6"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2023_011_V2"
+        ],
+        "correctness": 0.8773,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_005",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2023_011_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2023_011_V2"
+        ],
+        "correctness": 0.94,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_006",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2018_014",
+          "UGM_PED_AKD_2023_032_V5",
+          "UGM_PED_AKD_2024_032",
+          "UGM_PED_AKD_2024_032_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2024_032_V2"
+        ],
+        "correctness": 0.7789,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_007",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_018_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_018_V2"
+        ],
+        "correctness": 0.88,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_008",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_1892",
+          "UGM_PED_AKD_2022_035",
+          "UGM_PED_AKD_2023_032_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2022_035"
+        ],
+        "correctness": 0.8615,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_009",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2026_031_V2",
+          "UGM_PED_LYN_2023_854"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2026_031_V2"
+        ],
+        "correctness": 0.8091,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_010",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_032",
+          "UGM_PED_AKD_2021_098_V5",
+          "UGM_PED_AKD_2024_098_V8"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_098_V5"
+        ],
+        "correctness": 0.7789,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_011",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_1892",
+          "UGM_PED_AKD_2022_032_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_1892"
+        ],
+        "correctness": 0.8875,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_012",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_1892"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_1892"
+        ],
+        "correctness": 1.0,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_013",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_018_V2",
+          "UGM_PED_AKD_2021_032"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_018_V2"
+        ],
+        "correctness": 0.97,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_014",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_018_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_018_V2"
+        ],
+        "correctness": 0.9368,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_015",
+        "verdict": "unknown",
+        "gold_verdict": "unknown",
+        "cited_docs": [],
+        "gold_docs": [],
+        "correctness": 1.0,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_016",
+        "verdict": "unknown",
+        "gold_verdict": "unknown",
+        "cited_docs": [],
+        "gold_docs": [],
+        "correctness": 1.0,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_017",
+        "verdict": "unknown",
+        "gold_verdict": "unknown",
+        "cited_docs": [],
+        "gold_docs": [],
+        "correctness": 1.0,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_018",
+        "verdict": "unknown",
+        "gold_verdict": "unknown",
+        "cited_docs": [],
+        "gold_docs": [],
+        "correctness": 1.0,
+        "evidence_recall": 1.0
+      }
+    ],
+    "B6": [
+      {
+        "query_id": "MAG_001",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_098_V10",
+          "UGM_PED_AKD_2023_098_V2",
+          "UGM_PED_AKD_2023_098_V3",
+          "UGM_PED_AKD_2025_098_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2025_098_V2"
+        ],
+        "correctness": 0.9591,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_002",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_018_V2",
+          "UGM_PED_AKD_2021_098_V2",
+          "UGM_PED_AKD_2025_098_V2",
+          "UGM_PED_AKD_2026_031_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2025_098_V2"
+        ],
+        "correctness": 0.98,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_003",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_018_V2",
+          "UGM_PED_AKD_2021_098_V10",
+          "UGM_PED_AKD_2021_098_V11",
+          "UGM_PED_AKD_2021_098_V9"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_098_V10",
+          "UGM_PED_AKD_2021_098_V11"
+        ],
+        "correctness": 0.94,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_004",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2023_011_V2",
+          "UGM_PED_AKD_2023_011_V6"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2023_011_V2"
+        ],
+        "correctness": 0.8773,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_005",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2023_011_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2023_011_V2"
+        ],
+        "correctness": 0.94,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_006",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2018_014",
+          "UGM_PED_AKD_2023_032_V5",
+          "UGM_PED_AKD_2024_032",
+          "UGM_PED_AKD_2024_032_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2024_032_V2"
+        ],
+        "correctness": 0.7789,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_007",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_018_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_018_V2"
+        ],
+        "correctness": 0.88,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_008",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_1892",
+          "UGM_PED_AKD_2022_035",
+          "UGM_PED_AKD_2023_032_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2022_035"
+        ],
+        "correctness": 0.8615,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_009",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2026_031_V2",
+          "UGM_PED_LYN_2023_854"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2026_031_V2"
+        ],
+        "correctness": 0.8091,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_010",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_032",
+          "UGM_PED_AKD_2021_098_V5",
+          "UGM_PED_AKD_2024_098_V8"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_098_V5"
+        ],
+        "correctness": 0.7789,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_011",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_1892",
+          "UGM_PED_AKD_2022_032_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_1892"
+        ],
+        "correctness": 0.8875,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_012",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_1892"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_1892"
+        ],
+        "correctness": 1.0,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_013",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_018_V2",
+          "UGM_PED_AKD_2021_032"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_018_V2"
+        ],
+        "correctness": 0.97,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_014",
+        "verdict": "supported",
+        "gold_verdict": "supported",
+        "cited_docs": [
+          "UGM_PED_AKD_2021_018_V2"
+        ],
+        "gold_docs": [
+          "UGM_PED_AKD_2021_018_V2"
+        ],
+        "correctness": 0.9368,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_015",
+        "verdict": "unknown",
+        "gold_verdict": "unknown",
+        "cited_docs": [],
+        "gold_docs": [],
+        "correctness": 1.0,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_016",
+        "verdict": "unknown",
+        "gold_verdict": "unknown",
+        "cited_docs": [],
+        "gold_docs": [],
+        "correctness": 1.0,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_017",
+        "verdict": "unknown",
+        "gold_verdict": "unknown",
+        "cited_docs": [],
+        "gold_docs": [],
+        "correctness": 1.0,
+        "evidence_recall": 1.0
+      },
+      {
+        "query_id": "MAG_018",
+        "verdict": "unknown",
+        "gold_verdict": "unknown",
+        "cited_docs": [],
+        "gold_docs": [],
+        "correctness": 1.0,
+        "evidence_recall": 1.0
+      }
+    ]
+  }
+}
