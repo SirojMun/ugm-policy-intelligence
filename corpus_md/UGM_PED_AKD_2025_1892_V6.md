@@ -1,0 +1,22 @@
+# Panduan Penyusunan Course di UGM Online-rev3
+
+Penyusunan Course di UGM Online Panduan Direktorat Kajian dan Inovasi Akademik ugmonline.id | “Semua bisa belajar di UGM”
+Prosedur Pengajuan Menjadi Instruktur/ Membuat Course
+• Dosen atau Tenaga Kependidikan (Tendik) UGM
+• Memiliki dan menguasai materi/modul kredensial mikro yang akan diajarkan
+• Konten yang dibuat tidak melanggar hak cipta dan milik sendiri
+• Modul disusun dalam folder Google Drive, dengan menyertakan kelengkapan seperti dalam template (tautan http://ugm.id/StrukturCourseUGMOnline )
+• Modul tidak dipublikasikan dalam platform lain Syarat *Contoh template Pengembangan Course dan Gain Sharing Pastikan seluruh konten adalah karya orisinal dan milik Anda sendiri, bebas dari pelanggaran hak cipta. Karena modul ini akan dijual secara komersial.
+Dikembangkan dari mata kuliah yang dikemas ulang sesuai prinsip kredensial mikro supaya mudah dipahami oleh siapa saja Dikembangkan dari pengalaman/ keahlian/profesionalisme yang memiliki nilai strategis di masyarakat/pasar Sistem Gain Sharing UGM Online telah diatur dalam Keputusan Rektor No 915/UN1.P/KPT/HUKOR/2024 tentang Persentase Alokasi Bagi Manfaat dalam Penyelenggaraan Layanan
+1. 2.
+Alur Pengajuan Course Pengecekan kelengkapan course Quality Control Publish UGM Online Pengusul mengisi Gform pengajuan course http://ugm.id/Instruktur UGMOnline Pengusul merevisi course sesuai masukan DKIA Tidak Lolos Lolos Pengusul Tim DKIA Panduan MOOC UGM Online Beberapa panduan yang telah disusun oleh DKIA dapat diakses melalui tautan:
+http://ugm.id/PanduanMOOCUGMOnline
+1. Penyusunan Rencana Kegiatan Pembelajaran Daring (RKPD)
+2. Penyusunan PPT/Materi
+3. Penyusunan Bahan Ajar (Bahan Bacaan dan Kuis)
+4. Rekaman Video Panduan Langkah Penyusunan Modul Kredensial Mikro Contoh Course di UGM Online Strategi Penyusunan Pembelajaran Daring ….
+Lihat langsung di UGM Online → https://mooc.ugm.ac.id/courses/ strategi-penyusunanpembelajaran-daring-yangefektif/ Video Pembelajaran Bahan Bacaan Kuis • Course terdiri dari minimal 6 sub-modul/topik • Setiap sub-modul/topik memiliki minimal 1 video, 1 bacaan, dan 1 kuis (video bisa lebih dari 1) Standar Mutu Konten Standar Video • Durasi setiap video maksimal 10 menit • Durasi total dalam satu modul min. 60 menit • Resolusi video 1080p • Konten harus orisinal • Pemateri harus muncul dalam video • Penambahan materi dalam bentuk penjelasan, ppt, gambar, grafik • Penambahan logo UGM Online sepanjang video di kanan/kiri atas • Wajib menambahkan bumper outro UGM Online di akhir video (unduh di http://ugm.id/StrukturCourseUGMOnline ) • Video Rekaman Zoom • Video Rekaman Perkuliahan • Video Export PPT/ Voice Over PPT tanpa video kehadiran pemateri • Video dengan kualitas rendah (lighting yang buruk, suara tidak jernih) • Video dengan konten milik orang lain Yang diperbolehkan Yang tidak diperbolehkan • Tipe Video:
+• Video Rekaman di Studio • Video Rekaman Mandiri • Video Animasi Contoh Video Logo UGM Online Pemateri Materi Contoh video dengan caption/poin penjelasan Rekaman Studio Contoh video dengan penambahan PPT Rekaman Studio Rekaman Mandiri Contoh video dengan caption/poin penjelasan Rekaman Mandiri Contoh video footage laboratorium, lapangan, dan screencasting Animasi Contoh video animasi menampilkan infografis Standar Bacaan • Setiap sub-modul memiliki 1 bacaan • Bacaan disusun oleh pemateri • Bacaan dalam bentuk artikel/narasi • Panjang bacaan 3-10 halaman • Di unggah dalam bentuk file Ms.Word / Google Docs • Menggunakan Slide Presentasi/PPT • Melampirkan pdf jurnal milik orang lain • Melampirkan pdf buku milik orang lain • Mencantumkan gambar/grafik/konten dari jurnal/buku tanpa izin penulis Yang diperbolehkan Yang tidak diperbolehkan Tips:
+• Referensi dari jurnal, wajib open access. Diulas dalam deskripsi singkat dan dicantumkan tautan ke jurnal.
+• Referensi dari buku diulas dalam deskripsi singkat dan dicantumkan dalam daftar pustaka.
+Contoh bacaan berupa artikel Contoh bacaan dengan mengulas jurnal atau buku Standar Kuis • Setiap sub-modul memiliki 1 kuis • Tipe soal pilihan ganda atau, bebar/salah atau, gabungan dari keduanya • Menyertakan kunci jawaban • Jumlah soal 5 jika durasi video dibawah 10 menit • Jumlah soal 10 jika total video dalam submodul lebih dari 15 menit • Soal essay • Soal tanpa kunci jawaban Yang diperbolehkan Yang tidak diperbolehkan Contoh soal pilihan ganda Contoh soal benar/salah Tipe Kuis

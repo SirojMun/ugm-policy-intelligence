@@ -1,38 +1,38 @@
 {
-  "total_downloaded_registered": 579,
-  "total_clean_corpus": 422,
-  "skipped_scanned_pdfs": 77,
-  "deduplicated_removed": 80,
-  "pii_flagged_for_review": 2,
+  "total_downloaded_registered": 1305,
+  "total_clean_corpus": 952,
+  "skipped_scanned_pdfs": 166,
+  "deduplicated_removed": 180,
+  "pii_flagged_for_review": 16,
   "by_doc_type": {
-    "Keputusan Rektor": 28,
-    "Peraturan MWA": 18,
+    "Keputusan Rektor": 32,
+    "Peraturan MWA": 20,
     "Keputusan MWA": 3,
-    "Peraturan Rektor": 85,
+    "Peraturan Rektor": 92,
     "Keputusan Senat Akademik": 8,
-    "Pedoman Akademik": 75,
-    "Statuta / Eksternal": 7,
-    "Pedoman Kemahasiswaan": 14,
-    "Pedoman Layanan": 184
+    "Pedoman Akademik": 544,
+    "Statuta / Eksternal": 9,
+    "Pedoman Kemahasiswaan": 16,
+    "Pedoman Layanan": 228
   },
   "by_year": {
-    "2018": 22,
-    "2019": 46,
-    "2020": 37,
-    "2021": 48,
-    "2022": 50,
-    "2023": 72,
-    "2024": 76,
-    "2025": 30,
-    "2026": 32,
+    "2018": 93,
+    "2019": 81,
+    "2020": 69,
+    "2021": 107,
+    "2022": 98,
+    "2023": 124,
+    "2024": 119,
+    "2025": 112,
+    "2026": 140,
     "Unknown": 9
   },
   "by_status": {
-    "Unknown": 390,
+    "Unknown": 917,
     "Berlaku": 17,
-    "Dicabut": 4,
-    "Diubah": 11
+    "Dicabut": 6,
+    "Diubah": 12
   },
-  "total_pages": 13530,
-  "total_chars": 20754250
+  "total_pages": 27249,
+  "total_chars": 38579933
 }

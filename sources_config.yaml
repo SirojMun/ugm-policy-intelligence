@@ -6,8 +6,8 @@ project:
   usage_rights: "Public Academic Regulation - UGM"
   target_year_min: 2018
   target_year_max: 2026
-  # Target 350-450+ PDFs downloaded so clean corpus stays safely >= 300 after dedup & scanned-PDF filtering
-  target_max_candidates: 580
+  # Allow expanded UGM central + faculty/vokasi academic, magang/KP & MBKM guidelines
+  target_max_candidates: 2500
 
 http:
   user_agent: "UGMPolicyResearchBot/1.0 (+https://ugm.ac.id; Academic NLP/IR Corpus Research; rate-limited)"
@@ -90,9 +90,54 @@ filtering:
     - "kearsipan"
     - "jadwal retensi"
     - "tata naskah"
+    - "magang"
+    - "kerja praktik"
+    - "kerja praktek"
+    - "praktik kerja"
+    - "praktek kerja"
+    - "pkl"
+    - "mbkm"
+    - "kampus merdeka"
+    - "merdeka belajar"
+    - "alur"
+    - "penyetaraan"
+    - "konversi"
+    - "tata cara"
+    - "tata-cara"
+    - "prosedur"
+    - "tugas akhir"
+    - "skripsi"
+    - "tesis"
+    - "disertasi"
+    - "buku saku"
+    - "buku-saku"
+    - "pob"
+    - "syarat wisuda"
+    - "yudisium"
 
   # Mandatory exclusion: routine non-policy SKs and PII-risk documents
   exclude_keywords:
+    - "policy brief"
+    - "daftar mahasiswa"
+    - "daftar dosen pembimbing"
+    - "dosen pembimbing magang"
+    - "lampiran yudisium"
+    - "infografis hasil survei"
+    - "survei prodi"
+    - "hasil akhir seleksi"
+    - "tenaga magang"
+    - "kerangka acuan magang"
+    - "magang bms"
+    - "open recruitment"
+    - "poster"
+    - "flyer"
+    - "brosur"
+    - "ban-pt"
+    - "ban pt"
+    - "asiin"
+    - "jadwal kuliah"
+    - "jadwal ujian"
+    - "pengumuman ujian"
     - "panitia"
     - "kepanitiaan"
     - "tim kerja"
@@ -330,3 +375,148 @@ sources:
     require_policy_keyword: true
     max_pages: 6
     priority: 4
+
+  # Priority 2 & 3 Expansion: DKIA (MBKM), Sekolah Vokasi & Faculty Academic/Magang/KP Portals
+  - name: "dkia_wp_media"
+    type: "wp_media"
+    base_url: "https://dkia.ugm.ac.id"
+    default_doc_type: "Pedoman Akademik"
+    require_policy_keyword: true
+    max_pages: 4
+    priority: 2
+
+  - name: "sv_wp_media"
+    type: "wp_media"
+    base_url: "https://sv.ugm.ac.id"
+    default_doc_type: "Pedoman Akademik"
+    require_policy_keyword: true
+    max_pages: 3
+    priority: 2
+
+  - name: "deb_sv_wp_media"
+    type: "wp_media"
+    base_url: "https://deb.sv.ugm.ac.id"
+    default_doc_type: "Pedoman Akademik"
+    require_policy_keyword: true
+    max_pages: 10
+    priority: 2
+
+  - name: "fisipol_mbkm_page"
+    type: "html_pdf_page"
+    urls:
+      - "https://fisipol.ugm.ac.id/merdeka-belajar-kampus-merdeka/"
+    default_doc_type: "Pedoman Akademik"
+    require_policy_keyword: false
+    priority: 2
+
+  - name: "fisipol_wp_media"
+    type: "wp_media"
+    base_url: "https://fisipol.ugm.ac.id"
+    default_doc_type: "Pedoman Akademik"
+    require_policy_keyword: true
+    max_pages: 4
+    priority: 2
+
+  - name: "ft_wp_media"
+    type: "wp_media"
+    base_url: "https://ft.ugm.ac.id"
+    default_doc_type: "Pedoman Akademik"
+    require_policy_keyword: true
+    max_pages: 10
+    priority: 3
+
+  - name: "biologi_wp_media"
+    type: "wp_media"
+    base_url: "https://biologi.ugm.ac.id"
+    default_doc_type: "Pedoman Akademik"
+    require_policy_keyword: true
+    max_pages: 10
+    priority: 3
+
+  - name: "fkt_wp_media"
+    type: "wp_media"
+    base_url: "https://fkt.ugm.ac.id"
+    default_doc_type: "Pedoman Akademik"
+    require_policy_keyword: true
+    max_pages: 4
+    priority: 3
+
+  - name: "fapet_wp_media"
+    type: "wp_media"
+    base_url: "https://fapet.ugm.ac.id"
+    default_doc_type: "Pedoman Akademik"
+    require_policy_keyword: true
+    max_pages: 4
+    priority: 3
+
+  - name: "law_wp_media"
+    type: "wp_media"
+    base_url: "https://law.ugm.ac.id"
+    default_doc_type: "Pedoman Akademik"
+    require_policy_keyword: true
+    max_pages: 5
+    priority: 3
+
+  - name: "fib_wp_media"
+    type: "wp_media"
+    base_url: "https://fib.ugm.ac.id"
+    default_doc_type: "Pedoman Akademik"
+    require_policy_keyword: true
+    max_pages: 6
+    priority: 3
+
+  - name: "fkkmk_wp_media"
+    type: "wp_media"
+    base_url: "https://fkkmk.ugm.ac.id"
+    default_doc_type: "Pedoman Akademik"
+    require_policy_keyword: true
+    max_pages: 8
+    priority: 3
+
+  - name: "feb_wp_media"
+    type: "wp_media"
+    base_url: "https://feb.ugm.ac.id"
+    default_doc_type: "Pedoman Akademik"
+    require_policy_keyword: true
+    max_pages: 2
+    priority: 3
+
+  - name: "geo_wp_media"
+    type: "wp_media"
+    base_url: "https://geo.ugm.ac.id"
+    default_doc_type: "Pedoman Akademik"
+    require_policy_keyword: true
+    max_pages: 3
+    priority: 3
+
+  - name: "fkg_wp_media"
+    type: "wp_media"
+    base_url: "https://fkg.ugm.ac.id"
+    default_doc_type: "Pedoman Akademik"
+    require_policy_keyword: true
+    max_pages: 3
+    priority: 3
+
+  - name: "farmasi_wp_media"
+    type: "wp_media"
+    base_url: "https://farmasi.ugm.ac.id"
+    default_doc_type: "Pedoman Akademik"
+    require_policy_keyword: true
+    max_pages: 3
+    priority: 3
+
+  - name: "fkh_wp_media"
+    type: "wp_media"
+    base_url: "https://fkh.ugm.ac.id"
+    default_doc_type: "Pedoman Akademik"
+    require_policy_keyword: true
+    max_pages: 3
+    priority: 3
+
+  - name: "psikologi_wp_media"
+    type: "wp_media"
+    base_url: "https://psikologi.ugm.ac.id"
+    default_doc_type: "Pedoman Akademik"
+    require_policy_keyword: true
+    max_pages: 3
+    priority: 3

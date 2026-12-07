@@ -161,12 +161,16 @@ def merge_and_filter_catalog(
     year_min: int,
     year_max: int,
     max_candidates: int,
+    existing_id_by_url: dict[str, str] | None = None,
+    existing_doc_ids: set[str] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Merge duplicate PDF entries (preserving richest metadata) and apply policy/year filters."""
     filt_cfg = cfg["filtering"]
     include_kw = filt_cfg["policy_include_keywords"]
     exclude_kw = filt_cfg["exclude_keywords"]
     usage_rights = cfg["project"]["usage_rights"]
+    existing_map = existing_id_by_url or {}
+    used_exact: set[str] = set(existing_doc_ids or ())
 
     # Merge by canonical PDF URL
     merged_by_pdf: dict[str, dict[str, Any]] = {}
@@ -251,10 +255,30 @@ def merge_and_filter_catalog(
             )
             continue
 
-        base_id = make_doc_id(rec["doc_type"], rec.get("year"), rec.get("regulation_number", ""), seq=len(kept) + 1)
-        count = used_ids.get(base_id, 0) + 1
-        used_ids[base_id] = count
-        doc_id = base_id if count == 1 else f"{base_id}_V{count}"
+        key = canonical_pdf_key(rec["pdf_url"])
+        if key in existing_map:
+            doc_id = existing_map[key]
+            used_exact.add(doc_id)
+        else:
+            reg_num = rec.get("regulation_number", "")
+            has_num = bool(re.match(r"(\d+)", reg_num or ""))
+            seq = len(kept) + 1
+            while True:
+                base_id = make_doc_id(rec["doc_type"], rec.get("year"), reg_num, seq=seq)
+                if not has_num:
+                    if base_id not in used_exact:
+                        doc_id = base_id
+                        used_exact.add(doc_id)
+                        break
+                    seq += 1
+                    continue
+                count = used_ids.get(base_id, 0) + 1
+                used_ids[base_id] = count
+                cand_id = base_id if count == 1 else f"{base_id}_V{count}"
+                if cand_id not in used_exact:
+                    doc_id = cand_id
+                    used_exact.add(doc_id)
+                    break
 
         kept.append(
             {
@@ -413,12 +437,26 @@ def main() -> int:
     year_max = args.max_year if args.max_year is not None else int(cfg["project"]["target_year_max"])
     max_candidates = args.max_candidates if args.max_candidates is not None else int(cfg["project"]["target_max_candidates"])
 
+    existing_id_by_url: dict[str, str] = {}
+    existing_doc_ids: set[str] = set()
+    reg_path = Path(paths["source_register_jsonl"])
+    if reg_path.exists():
+        for reg_rec in load_jsonl(reg_path):
+            did = (reg_rec.get("doc_id") or "").strip()
+            purl = (reg_rec.get("pdf_url") or "").strip()
+            if did:
+                existing_doc_ids.add(did)
+                if purl:
+                    existing_id_by_url[canonical_pdf_key(purl)] = did
+
     kept, skipped = merge_and_filter_catalog(
         raw_items=raw_items,
         cfg=cfg,
         year_min=year_min,
         year_max=year_max,
         max_candidates=max_candidates,
+        existing_id_by_url=existing_id_by_url,
+        existing_doc_ids=existing_doc_ids,
     )
 
     write_jsonl(paths["catalog_filtered"], kept)

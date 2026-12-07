@@ -145,13 +145,19 @@ def main() -> int:
                         "reason": f"chars_per_page_below_{min_chars}",
                     }
                 )
-            elif rec.get("corpus_status") in ("excluded_duplicate_pdf", "excluded_duplicate_text"):
+            elif rec.get("corpus_status") in ("excluded_duplicate_pdf", "excluded_duplicate_text", "excluded_duplicate_near"):
+                dedup_type = (
+                    "sha256_pdf"
+                    if rec["corpus_status"] == "excluded_duplicate_pdf"
+                    else ("near_duplicate" if rec["corpus_status"] == "excluded_duplicate_near" else "sha256_text")
+                )
                 dedup_logs.append(
                     {
                         "duplicate_doc_id": doc_id,
-                        "canonical_doc_id": seen_pdf_sha.get(rec.get("sha256_pdf", ""), "")
+                        "canonical_doc_id": rec.get("canonical_doc_id", "")
+                        or seen_pdf_sha.get(rec.get("sha256_pdf", ""), "")
                         or seen_text_sha.get(rec.get("sha256_text", ""), ""),
-                        "dedup_type": "sha256_pdf" if rec["corpus_status"] == "excluded_duplicate_pdf" else "sha256_text",
+                        "dedup_type": dedup_type,
                         "hash": rec.get("sha256_pdf") or rec.get("sha256_text") or "",
                         "title": rec.get("title", ""),
                     }
