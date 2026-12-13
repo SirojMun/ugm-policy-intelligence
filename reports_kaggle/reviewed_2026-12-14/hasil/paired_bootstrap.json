@@ -1,0 +1,42 @@
+{
+  "B5_minus_B4": {
+    "delta": -0.031169,
+    "ci95": [
+      -0.065485,
+      0.003018
+    ],
+    "bootstrap_replicates": 5000,
+    "query_count": 110,
+    "seed": 42
+  },
+  "B6_minus_B4": {
+    "delta": -0.026915,
+    "ci95": [
+      -0.061493,
+      0.007736
+    ],
+    "bootstrap_replicates": 5000,
+    "query_count": 110,
+    "seed": 42
+  },
+  "B3_minus_B0": {
+    "delta": 0.016543,
+    "ci95": [
+      -0.041301,
+      0.078888
+    ],
+    "bootstrap_replicates": 5000,
+    "query_count": 110,
+    "seed": 42
+  },
+  "B2_minus_B0": {
+    "delta": 0.040114,
+    "ci95": [
+      -0.032333,
+      0.115902
+    ],
+    "bootstrap_replicates": 5000,
+    "query_count": 110,
+    "seed": 42
+  }
+}

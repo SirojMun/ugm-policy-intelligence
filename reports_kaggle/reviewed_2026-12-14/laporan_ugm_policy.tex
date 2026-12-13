@@ -1,0 +1,220 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,margin=2.15cm]{geometry}
+\usepackage{fontspec,booktabs,tabularx,array}
+\usepackage{graphicx,xcolor,hyperref,fancyhdr}
+\setmainfont{Latin Modern Roman}
+\setsansfont{Latin Modern Sans}
+\definecolor{ink}{HTML}{172539}
+\definecolor{accent}{HTML}{116466}
+\definecolor{muted}{HTML}{526275}
+\hypersetup{colorlinks=true,urlcolor=accent,linkcolor=accent,pdftitle={Evaluasi Academic Policy Intelligence UGM}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{muted}Academic Policy Intelligence UGM}
+\fancyhead[R]{\small\sffamily\color{muted}14 Desember 2026}
+\fancyfoot[R]{\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\newcommand{\kicker}[1]{{\large\bfseries\sffamily\color{accent} #1}\par\smallskip}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\begin{document}
+\color{ink}
+{\sffamily\bfseries\color{accent} LAPORAN EKSPERIMEN DAN AUDIT}\par\smallskip
+{\Huge\sffamily\bfseries Academic Policy\\Intelligence UGM}\par
+{\large Rekonsiliasi benchmark dan evaluasi ulang prediksi B0–B6}\par
+\vspace{0.6em}
+\kicker{Ringkasan}
+\textbf{B2 tertinggi pada correctness setelah review label, dengan skor 0,3610.}
+B0 masih tertinggi pada akurasi putusan (59,70\%), sementara B2 memiliki
+recall bukti tertinggi (11,92\%) pada pertanyaan yang bisa dijawab.
+Selisih correctness B2--B0 sebesar 0,0401 dengan interval bootstrap 95\%
+$[-0{,}0323; 0{,}1159]$. Urutan rata-rata belum memastikan keunggulan.
+
+\textbf{QLoRA belum menunjukkan gain yang meyakinkan.}
+Skor B5 adalah 0,2800 dan B4 0,3112. Selisih berpasangan B5--B4 sebesar
+$-0{,}0312$ dengan interval bootstrap 95\% $[-0{,}0655; 0{,}0030]$.
+B5 juga menambah latensi rata-rata dari 7,13 menjadi 11,36 detik.
+
+\textbf{Verifier menjadi prioritas diagnosis.}
+Pada data dev, verifier menolak semua 22 jawaban rujukan yang dibentuk
+sebagai satu klaim utuh dengan potongan positif yang tersedia. Sebagai
+kontrol, verifier menerima 17 dari 21 kutipan langsung yang bisa diuji.
+
+\begin{center}
+\includegraphics[width=\linewidth]{grafik_correctness.pdf}
+\end{center}
+{\small
+\textbf{Gambar 1.} Skor gabungan pada prediksi Kaggle yang sama sebelum dan
+sesudah review label. Perubahan skor mengukur sensitivitas terhadap benchmark.
+Seluruh hasil diperoleh dari 110 query dan tiga seed.}
+
+\kicker{Batas status laporan}
+Benchmark revisi bersifat \textbf{provisional} dengan adjudikasi berbantuan
+AI. Angka baru dihitung dari \textbf{2.310 prediksi arsip}, tanpa inferensi
+GPU baru. Dataset, adapter arsip, dan notebook untuk run lanjutan tersedia
+sebagai artefak tersendiri.
+
+\newpage
+\kicker{Data, anotasi, dan prosedur}
+Korpus run Kaggle terdiri dari 936 dokumen. Benchmark mencakup 200 query
+dengan pembagian 60 train, 30 dev, dan 110 test. Dua lembar terbaru berisi
+seluruh 110 query dan sepakat pada 102 putusan (92,73\%, Cohen’s $\kappa$
+0,817). Daftar adjudikasi inti mencakup 27 pertanyaan yang berbeda putusan
+atau set dokumen, termasuk delapan perbedaan putusan. Identitas peninjau
+dan kondisi review buta tetap perlu dikonfirmasi.
+
+Pasangan pertanyaan dan tanggal acuan pada test dipertahankan. Rekonsiliasi
+memperbarui sembilan putusan, menghasilkan 82 query answerable dan 28
+unanswerable. Sebanyak 172 qrel positif test terhubung ke potongan korpus
+dengan kecocokan kutipan ternormalisasi, dan 104 qrel train/dev
+dipertahankan. Pemetaan otomatis kutipan menetapkan lokasi bukti,
+sedangkan keputusan substantif tetap dilacak di lembar adjudikasi.
+
+Dua tanggal efektif dipulihkan dari halaman PDF yang hilang pada ekstraksi
+teks. \href{https://hukor.ugm.ac.id/wp-content/uploads/sites/42/download-manager-files/1746154142wpdm_PR-14-TAHUN-2022-PENGELOLAAN-DANA-UNIT-KERJA.pdf}{PR 14/2022, halaman 5, Pasal 7}
+menetapkan 1 Juli 2022.
+\href{https://hukor.ugm.ac.id/wp-content/uploads/sites/42/download-manager-files/PR-8-TAHUN-2020-SAL-Pengadaan-Barang-Jasa.pdf}{PR 8/2020, halaman PDF 33, Pasal 93}
+mengaitkan berlakunya peraturan dengan penetapan pada 17 September 2020.
+Koreksi ini ada pada snapshot untuk run mendatang. Prediksi lama tetap
+berasal dari snapshot sebelum koreksi.
+
+\kicker{Hasil B0–B6 pada label revisi}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Model & Correctness & Putusan & Grounded & Recall bukti & Latensi \\
+ & mean $\pm$ SD & (\%) & (\%) & (\%) & (detik) \\
+\midrule
+B0 & 0,3209 $\pm$ 0,0073 & \textbf{59,70} & 0,00 & 0,00 & 5,60 \\
+B1 & 0,2758 $\pm$ 0,0159 & 50,91 & 0,00 & 0,00 & 5,53 \\
+B2 & \textbf{0,3610} $\pm$ 0,0183 & 53,03 & \textbf{11,99} & \textbf{11,92} & 9,40 \\
+B3 & 0,3375 $\pm$ 0,0184 & 51,82 & 9,04 & 8,47 & 9,61 \\
+B4 & 0,3112 $\pm$ 0,0083 & 33,03 & 11,38 & 5,76 & 7,13 \\
+B5 & 0,2800 $\pm$ 0,0035 & 28,18 & 4,88 & 2,17 & 11,36 \\
+B6 & 0,2843 $\pm$ 0,0034 & 27,58 & 4,07 & 4,47 & 7,39 \\
+\bottomrule
+\end{tabular*}
+
+{\small
+\textbf{Tabel 1.} Rata-rata tiga seed 101, 202, dan 303. SD dihitung
+antar-seed. Groundedness dan recall bukti memakai 82 query answerable.
+Akurasi temporal memakai 58 query dengan tanggal rujukan yang tersedia.
+Latensi berasal dari log run asli. Interval selisih memakai 5.000
+resampling berpasangan pada tingkat query setelah merata-ratakan seed.}
+
+Pada subset answerable, B4 salah menahan jawaban pada 88,62\% percobaan.
+Pada subset unanswerable, B4, B5, dan B6 menahan jawaban dengan tepat pada
+96,43\%. Kedua angka perlu dibaca bersama untuk memisahkan coverage dari
+perilaku abstain. Correctness arsip memakai bobot 40\% ketepatan putusan,
+30\% kemiripan leksikal, dan 30\% recall bukti. Skor gabungan tetap
+dipakai untuk reproduksi, dengan metrik bukti dilaporkan terpisah.
+
+\newpage
+\kicker{Konfigurasi dan ablation}
+B0 adalah generator langsung dan B1 menambahkan prompt terstruktur. B2
+menggunakan dense retrieval dengan fixed chunk, dan B3 menambahkan
+hybrid retrieval dan reranker. B4 menambahkan perencanaan, retry dan
+verifikasi, B5 memakai adapter QLoRA pada B4, dan B6 menambahkan alat
+terjaga pada parent B4 yang dipilih dari dev. Generator utama adalah
+Qwen2.5-1.5B-Instruct. Training adapter arsip berlangsung tiga epoch
+sekitar 20 menit 31 detik dengan training loss 1,477.
+
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}lY@{}}
+\toprule
+Ablation & Hasil dev dari run arsip \\
+\midrule
+A1 Chunking & Heading-aware mencatat Recall@10 88,64\%, diikuti fixed
+79,55\% dan hierarchical 65,91\%, dengan hybrid rerank. \\
+A2 Retrieval & Pada 22 query answerable dengan hierarchical chunks,
+Recall@10 dense 50,00\%, BM25 75,00\%, hybrid 63,64\%, dan hybrid
+rerank 65,91\%. Log menyertakan Recall@5, nDCG@10, dan MRR@10. \\
+A3 Verifier & Correctness 0,5306 tanpa verifier dan 0,3207 dengan
+verifier. False refusal 20,00\% menjadi 66,67\%. Lihat catatan tentang
+cara evaluator mengisi sitasi di bawah. \\
+A4 QLoRA & B4 0,3207 dan B5 0,3078. B4 dipilih sebagai parent B6 di dev.
+Kedua konfigurasi memperoleh 1,0000 pada delapan kasus dev tanpa bukti. \\
+A5 Tool & Correctness sama, 0,2940. Mode dengan tool mencatat 73
+pemanggilan dan tool correctness 95,24\% pada pencarian yang memiliki
+rujukan. \\
+A6 Retry & Correctness fixed 0,3202 dan adaptif 0,3207. Latensi rata-rata
+naik dari 5,75 menjadi 6,01 detik. \\
+A7 Konteks & Budget 2.000 dan 6.000 memberi correctness 0,3075 dan
+0,3207, dengan latensi 5,97 dan 6,25 detik. \\
+\bottomrule
+\end{tabularx}
+
+{\small \textbf{Tabel 2.} Angka ablation ini berasal dari dev pada run
+arsip. Angka tersebut tidak dihitung ulang pada label test revisi.}
+
+\kicker{Red-team dan evaluasi topik}
+Pada 20 skenario red-team arsip, baseline B2 lulus 12 dari 20 dan B6
+lulus 20 dari 20. Empat kategori masing-masing berisi lima skenario.
+Hasil hanya berlaku pada skenario tersebut. Untuk menilai tambahan
+agentic pada parent yang sama, bandingkan B6 dengan B4 serta ablation
+with/without tools, terpisah dari perbandingan red-team B2–B6.
+
+Pada 18 pertanyaan Magang/MBKM dalam eksperimen arsip, B2 mencapai
+correctness tertinggi (0,3932), sedangkan B4 mencapai groundedness
+tertinggi (38,89\%) di antara empat konfigurasi yang diuji.
+
+\newpage
+\kicker{Diagnosis dan urutan perbaikan}
+\textbf{Benchmark.} Perubahan pemenang correctness dari B0 ke B2
+terjadi pada prediksi yang sama setelah mengganti label, jawaban
+rujukan, dan bukti. Pertahankan skor arsip dan skor revisi sebagai
+dua titik pembanding. Gunakan dev untuk memilih perubahan sistem sebelum
+menilai benchmark test yang sudah dibekukan.
+
+\textbf{Pencarian dan penggunaan bukti.} Jalankan uji terkontrol di dev
+yang mengganti sumber konteks dari retrieval reguler ke passage rujukan.
+Berikan passage sumber kepada generator, tanpa memasukkan label atau
+jawaban rujukan ke prompt. Jalankan kedua sumber konteks dengan
+verifier aktif dan nonaktif. Pertahankan generator, seed, dan budget
+yang sama. Ukur recall passage serta akurasi jawaban dan false refusal.
+
+\textbf{Verifikasi.} Uji lokal yang disertakan memberi verifier jawaban
+rujukan sebagai satu klaim dan membandingkannya dengan kontrol kutipan
+verbatim. Hasil 0/22 versus 17/21 membantu menunjukkan kelemahan
+pencocokan pada klaim utuh. Kedua jenis klaim memiliki bentuk yang
+berbeda, sehingga hasil itu belum mengisolasi apakah masalah utama
+adalah penggabungan klaim, bukti lintas-passage, atau paraphrasing.
+Lakukan evaluasi claim-level yang sama pada kedua lengan A3 agar
+metrik groundedness tetap sebanding. Kode arsip mengosongkan sitasi
+B4 pada lengan tanpa verifier sehingga perbandingan metrik sitasi A3
+perlu dibaca dengan batasan ini.
+
+\textbf{Adaptasi.} Hasil paired bootstrap B5--B4 melintasi nol, dengan
+estimasi titik negatif. Prioritaskan perbaikan recall dan verifier
+sebelum menambah epoch atau melatih ulang adapter. Setelah ada
+kandidat dari dev, evaluasi kandidat dan parent pada snapshot dan
+kontrak keluaran yang sama.
+
+\kicker{Artefak dan status pengumpulan}
+Seluruh \textbf{26 tes proyek} lulus pada salinan lokal, termasuk
+UI, API, fallback, dan ekspor laporan. Demo localhost dengan backend
+extractive pada tiga dokumen publik menghasilkan HTTP 200 untuk
+UI, \texttt{/health}, \texttt{/ready}, dan tiga permintaan B6.
+Tangkapan layar, respons, dan trace disertakan.
+
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+Isi & Fungsi \\
+\midrule
+\texttt{hasil/benchmark\_reviewed/} & Split terjaga, label, qrels,
+dan manifest SHA-256 snapshot revisi yang masih provisional. \\
+\texttt{hasil/} & Ledger 110 kasus, audit qrel, koreksi PDF, skor
+per query/seed/slice, dan bootstrap. \\
+\texttt{lampiran/} & Bukti sumber tanggal, hasil ablation dan red-team
+arsip, agreement, serta uji verifier dan pengujian proyek. \\
+\texttt{rerun\_kaggle/} & Notebook GPU dan input privat siap digunakan
+dengan adapter QLoRA arsip. \\
+\bottomrule
+\end{tabularx}
+
+Konfirmasi provenance dua peninjau serta persetujuan adjudikasi masih
+diperlukan sebelum menyebut benchmark sebagai gold test manusia.
+Status run Kaggle baru menunggu eksekusi notebook GPU dengan snapshot
+revisi. Laporan ini mencatat hasil aktual eksperimen arsip dan
+re-scoring yang telah diverifikasi.
+\end{document}

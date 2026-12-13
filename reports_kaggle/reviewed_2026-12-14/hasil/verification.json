@@ -1,0 +1,19 @@
+{
+  "test_count": 110,
+  "answerability": {
+    "answerable": 82,
+    "unanswerable": 28
+  },
+  "annotator_agreement": 102,
+  "adjudication_rules_applied": 27,
+  "verdict_changes": 9,
+  "archived_metrics_reproduced": 2310,
+  "rescored_predictions": 2310,
+  "n_positive_test_qrels": 172,
+  "solution_mapping_methods": {
+    "review_exact_quote": 172
+  },
+  "unchanged_train_dev_qrels": 104,
+  "output_method": "rescoring_archived_predictions",
+  "original_corpus_snapshot_doc_count": 936
+}

@@ -1,0 +1,14 @@
+{
+  "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "metrics": {
+    "train_runtime": 1230.79,
+    "train_samples_per_second": 0.146,
+    "train_steps_per_second": 0.01,
+    "total_flos": 2294086807676928.0,
+    "train_loss": 1.4770153164863586,
+    "entropy": 1.379214107990265,
+    "mean_token_accuracy": 0.7465377577713558,
+    "num_tokens": 244302.0,
+    "epoch": 3.0
+  }
+}

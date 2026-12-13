@@ -1,0 +1,18 @@
+{
+  "query_dibandingkan": 110,
+  "putusan_sepakat": 102,
+  "agreement_putusan": 0.927273,
+  "cohen_kappa_putusan": 0.816743,
+  "perlu_adjudikasi": 110,
+  "jumlah_per_field": {
+    "putusan": 8,
+    "status_bukti": 110,
+    "chunk_id_jika_tersedia": 85,
+    "pasal_ayat": 91,
+    "relevansi_0_3": 100,
+    "tanggal_mulai_berlaku": 58,
+    "tanggal_akhir_berlaku_jika_ada": 73,
+    "id_dokumen": 41,
+    "versi_dokumen": 40
+  }
+}
