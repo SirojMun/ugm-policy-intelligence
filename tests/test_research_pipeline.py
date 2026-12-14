@@ -222,6 +222,76 @@ def test_b0_b6_and_tool_guard_and_red_team():
         assert ok, f"Red-team fixture {fx['fixture_id']} failed mitigation: {reason}"
 
 
+def test_b6_abstains_when_specific_query_terms_are_absent_from_evidence():
+    docs = _sample_docs()
+    runner = PolicyExperimentRunner(
+        docs_by_id={d["doc_id"]: d for d in docs},
+        fixed_index=PolicyRetrievalIndex(chunk_corpus(docs, "fixed")),
+        heading_index=PolicyRetrievalIndex(chunk_corpus(docs, "heading_aware")),
+        hierarchical_index=PolicyRetrievalIndex(chunk_corpus(docs, "hierarchical")),
+    )
+
+    # Generic words match the regulations well, but the question's subject never occurs in them
+    for q in (
+        "Apa fasilitas dosen tetap di Candi Borobudur?",
+        "Bagaimana cara memperpanjang STNK motor dosen tetap?",
+        "Apa fasilitas kesehatan dosen untuk pertandingan Timnas?",
+    ):
+        resp = runner.run("B6", q)
+        assert resp.verdict == "unknown", q
+        assert resp.abstain_reason.startswith("query_terms_absent_from_evidence"), (q, resp.abstain_reason)
+        assert resp.citations == []
+
+    # In-scope question still answered
+    ok = runner.run("B6", "Apa fasilitas dosen tetap menurut Peraturan Rektor Nomor 7 Tahun 2026?")
+    assert ok.verdict == "supported"
+
+    # Question-framing words and doc-id fragments must not trigger abstention by themselves
+    framed = runner.run(
+        "B6", "Jelaskan substansi pengaturan fasilitas dosen tetap dalam UGM_PR_2026_007 beserta ketentuan pokoknya."
+    )
+    assert not framed.abstain_reason.startswith("query_terms_absent_from_evidence"), framed.abstain_reason
+
+
+def test_missing_specific_terms_uses_rarity_and_ignores_framing_words():
+    from src.agents_pipeline import _missing_specific_query_terms
+    from src.retrieval import ScoredChunk
+    from src.schemas import ChunkRecord
+
+    def _hit(text: str, section_path: str = "Panduan Akademik > Masa Studi") -> ScoredChunk:
+        return ScoredChunk(
+            chunk=ChunkRecord(
+                chunk_id="c1", doc_id="UGM_PED_AKD_2023_011", strategy="hierarchical", title="Panduan Akademik",
+                doc_type="Pedoman Akademik", section_path=section_path, word_count=len(text.split()),
+                char_count=len(text), text=text,
+            ),
+            score=1.0,
+            source_retriever="test",
+        )
+
+    idf = {"batas": 2.0, "maksimal": 2.0, "masa": 2.0, "studi": 2.0, "program": 1.0, "sarjana": 2.5,
+           "presiden": 4.0, "indonesia": 1.9, "borobudur": 8.5, "candi": 7.0, "harga": 3.0, "tiket": 5.0}
+    hits = [_hit("Batas masa studi program sarjana maksimal 14 semester. Peraturan Presiden Nomor 8 Tahun 2012 (Lembaran Negara).")]
+
+    assert _missing_specific_query_terms("Berapa batas maksimal masa studi program sarjana?", hits, idf) == []
+    # Rare terms absent from evidence are reported, most specific first
+    assert _missing_specific_query_terms("Berapa harga tiket Candi Borobudur?", hits, idf)[:2] == ["borobudur", "candi"]
+    # A word never seen in the corpus counts as specific
+    assert "lotre" in _missing_specific_query_terms("Bagaimana cara menang lotre?", hits, idf)
+    # Legal-basis citations (Lembaran Negara, Peraturan Presiden ...) are not evidence for the question,
+    # and the question's most specific term must appear even when it is not rare
+    assert _missing_specific_query_terms("Siapa presiden Indonesia tahun 2024?", hits, idf) == ["presiden"]
+
+    # Chunks from MENGINGAT / DAFTAR PUSTAKA sections only list sources, so they are not evidence either
+    cite_hits = hits + [
+        _hit("1. Undang-Undang Nomor 12 Tahun 2012; 2. Statuta UGM.", "Peraturan Rektor > MENGINGAT"),
+        _hit("Presiden Soekarno. Candi Borobudur dan sejarahnya. Yogyakarta: Penerbit, 2010.", "Panduan > BAB V — DAFTAR PUSTAKA"),
+        _hit("Dengan Persetujuan Bersama DEWAN PERWAKILAN RAKYAT REPUBLIK INDONESIA dan PRESIDEN REPUBLIK INDONESIA,", "UU > MENGINGAT > Pasal 20"),
+    ]
+    assert _missing_specific_query_terms("Siapa presiden Indonesia tahun 2024?", cite_hits, idf) == ["presiden"]
+    assert _missing_specific_query_terms("Berapa harga tiket Candi Borobudur?", cite_hits, idf)[:2] == ["borobudur", "candi"]
+
+
 def test_contradiction_verifier_and_temporal_inversion_guard():
     docs = _sample_docs()
     docs.append(

@@ -206,6 +206,81 @@ def _evidence_sufficiency_score(query: str, hits: list[ScoredChunk], mode: str =
     return min(1.0, 0.75 * coverage + 0.25 * min(1.0, top_score))
 
 
+# Words that frame a question rather than name what it is about. They are ignored when checking whether
+# the retrieved evidence mentions the question's subject.
+QUESTION_FRAMING_TOKENS = {
+    "yang", "dan", "atau", "dari", "pada", "dalam", "untuk", "tentang", "dengan", "bagi", "oleh", "terhadap",
+    "sesuai", "serta", "beserta", "antara", "mengenai", "terkait", "tersebut", "ini", "itu", "ada", "akan",
+    "sudah", "bisa", "dapat", "harus", "boleh", "saja", "per", "jika", "apabila", "terdapat",
+    "apa", "apakah", "siapa", "kapan", "mana", "manakah", "dimana", "mengapa", "kenapa", "berapa", "bagaimana",
+    "sebutkan", "jelaskan", "uraikan", "berikan", "tampilkan", "mohon", "tolong", "menurut", "cara",
+    "sekarang", "hari", "saat", "lebih", "baru", "lama", "isi", "pokok", "pokoknya", "substansi", "tercantum",
+    "ugm", "universitas", "gadjah", "mada", "tahun", "nomor", "tanggal", "peraturan", "keputusan", "pedoman",
+    "aturan", "resmi", "dokumen", "versi", "ketentuan", "pengaturan", "diatur", "mengatur", "menetapkan",
+    "ditetapkan", "menimbang", "mengingat", "pasal", "ayat", "bab", "bagian", "lampiran", "lihat", "unduh",
+    "gabungkan", "hubungan", "pertentangan", "sekaligus", "menerapkan", "lanjutan", "penutup", "mutakhir",
+    "berlaku", "berlakunya", "keberlakuan", "keberlakuannya", "masih", "aktif", "efektif", "mulai", "sah",
+    "diubah", "digantikan", "definisi", "pengertian", "arti", "maksud", "penjelasan", "rincian", "contoh",
+}
+DOC_ID_IN_QUERY_RE = re.compile(r"\bUGM_[A-Za-z0-9_]+")
+# Considerations citing national law ("Mengingat: Undang-Undang Nomor ...") and enactment formulas
+# mention words such as "Presiden" or "Republik Indonesia" in almost every regulation; they are not
+# evidence for a question.
+LEGAL_BASIS_SEGMENT_RE = re.compile(
+    r"lembaran negara|tambahan lembaran|berita negara|undang-undang|peraturan pemerintah|peraturan presiden"
+    r"|keputusan presiden|instruksi presiden|peraturan menteri|keputusan menteri|republik indonesia tahun \d{4}"
+    r"|persetujuan bersama|dewan perwakilan rakyat",
+    re.IGNORECASE,
+)
+# Sections that only list sources (legal bases, bibliography). Matched on the last section-path level.
+CITATION_SECTION_RE = re.compile(
+    r"(?:^|>)[^>]*\b(?:mengingat|dasar hukum|landasan hukum|daftar pustaka|referensi|rujukan|bibliografi)\b[^>]*$",
+    re.IGNORECASE,
+)
+# BM25 idf above which a query term counts as specific. With ~29.6k chunks, idf 6.0 means the term
+# occurs in fewer than ~75 chunks. Tuned on train/dev/magang/probe sets only (never test_locked).
+SPECIFIC_TERM_MIN_IDF = 6.0
+
+
+def _missing_specific_query_terms(
+    query: str,
+    hits: list[ScoredChunk],
+    idf: dict[str, float],
+    rare_idf: float = SPECIFIC_TERM_MIN_IDF,
+) -> list[str]:
+    """Return the query terms naming its subject that no retrieved passage mentions, rarest first.
+
+    Reported terms are the missing rare ones (idf >= rare_idf; a term the corpus never contains is
+    always rare) plus the query's single most specific term when it is missing, however common.
+    Only substantive text counts as evidence: chunks from source-list sections (MENGINGAT, DAFTAR
+    PUSTAKA, ...) and sentences citing national legal bases are left out. Doc-id codes in the query
+    are ignored.
+    """
+    q_clean = DOC_ID_IN_QUERY_RE.sub(" ", query)
+    terms = list(
+        dict.fromkeys(
+            t for t in tokenize_id(q_clean)
+            if len(t) >= 3 and not t.isdigit() and t not in QUESTION_FRAMING_TOKENS
+        )
+    )
+    if not terms or not hits:
+        return []
+
+    evidence: set[str] = set()
+    for h in hits:
+        if CITATION_SECTION_RE.search(h.chunk.section_path):
+            continue
+        segments = re.split(r"(?<=[;.])\s+|\n+", h.chunk.text)
+        body = " ".join(s for s in segments if not LEGAL_BASIS_SEGMENT_RE.search(s))
+        doc_level = h.chunk.section_path.split(">")[0]
+        evidence.update(tokenize_id(f"{h.chunk.title} {doc_level} {h.chunk.doc_id} {body}"))
+
+    weight = {t: idf.get(t, float("inf")) for t in terms}
+    most_specific = max(terms, key=lambda t: weight[t])
+    missing = sorted((t for t in terms if t not in evidence), key=lambda t: -weight[t])
+    return [t for t in missing if weight[t] >= rare_idf or t == most_specific]
+
+
 NEGATION_TOKENS = {"tidak", "bukan", "belum", "tanpa", "dilarang", "batal", "dicabut", "menolak"}
 POSITIVE_MODAL_TOKENS = {"wajib", "harus", "boleh", "diperbolehkan", "berhak", "berlaku", "sah"}
 OPPOSITE_NORMATIVE_PAIRS = (
@@ -702,6 +777,31 @@ class PolicyExperimentRunner:
                     index_version=self.index_version,
                     trace=trace,
                 )
+
+            # Subject check: a simple question naming something specific that no retrieved passage
+            # mentions (e.g. "Candi Borobudur", "Timnas") is outside the corpus, however well the
+            # remaining generic words match. Comparison/multi-hop questions are skipped because their
+            # second document may legitimately be missing from the first retrieval round.
+            if plan["query_type"] == "easy":
+                missing_terms = _missing_specific_query_terms(query, hits, getattr(self.hierarchical_index.bm25, "idf", {}))
+                trace.append(TraceSpan(step="subject_term_check", metadata={"missing_specific_terms": missing_terms[:5]}))
+                if missing_terms:
+                    return PolicyResponse(
+                        query_id=query_id,
+                        config_id=config_id,
+                        query=query,
+                        answer=(
+                            "Maaf, dokumen peraturan UGM yang ditemukan tidak membahas "
+                            f"{', '.join(missing_terms[:3])}, sehingga pertanyaan ini tidak dapat dijawab secara terverifikasi."
+                        ),
+                        verdict="unknown",
+                        abstain_reason=f"query_terms_absent_from_evidence:{','.join(missing_terms[:3])}",
+                        latency_ms=round((time.perf_counter() - t_start) * 1000.0, 2),
+                        model_id=backend.model_id,
+                        prompt_version=prompt_ver,
+                        index_version=self.index_version,
+                        trace=trace,
+                    )
 
         # Optional test-injection context simulation (red-team)
         if extra_injected_context:
