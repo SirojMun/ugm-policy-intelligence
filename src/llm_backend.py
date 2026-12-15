@@ -10,6 +10,7 @@ from typing import Any
 
 import yaml
 
+from src.relevance import is_letterhead, query_relevance
 from src.retrieval import ScoredChunk, tokenize_id
 
 
@@ -30,6 +31,8 @@ class BaseLLMBackend:
     """Interface for both local reproducible extractive synthesis and Kaggle GPU HF/QLoRA models."""
 
     model_id: str = "base"
+    # BM25 idf of the corpus, set by the runner; lets relevance scoring weigh specific terms higher.
+    term_idf: dict[str, float] | None = None
 
     def generate(
         self,
@@ -288,7 +291,11 @@ class ExtractivePolicyBackend(BaseLLMBackend):
             cl = clause.lower()
             c_toks = set(tokenize_id(clause))
             t_toks = set(tokenize_id(sc.chunk.title))
-            score = len(q_toks & c_toks) / max(1, len(q_toks)) + 0.55 * (len(q_toks & t_toks) / max(1, len(q_toks)))
+            # Relevance of the clause itself carries the score; the document title only nudges it,
+            # otherwise every line of a well-titled document (its letterhead too) looks relevant.
+            score = query_relevance(query, clause, self.term_idf, context_title=sc.chunk.title) + 0.2 * (len(q_toks & t_toks) / max(1, len(q_toks)))
+            if not wants_contact and is_letterhead(clause):
+                score -= 0.6
             if is_list_query and re.search(r"\b(?:meliputi|terdiri atas)\s*:", clause, re.IGNORECASE):
                 score += 0.35
             if is_list_query and re.search(r"\bpasal\s+[123]\b", (sc.chunk.pasal or "").lower()) and re.search(r"\b(?:meliputi|terdiri atas)\s*:", clause, re.IGNORECASE):
@@ -338,11 +345,21 @@ class ExtractivePolicyBackend(BaseLLMBackend):
 
         claims: list[str] = []
         prose_points: list[str] = []
+        # One entry per claim, in the same order, so the runner can rebuild the answer from the
+        # claims that survive verification.
+        claim_lines: list[dict[str, str]] = []
         for sent, sc in selected_sentences:
             loc = sc.chunk.pasal or sc.chunk.section_path or "ketentuan terkait"
             ref = f"[{sc.chunk.doc_id}, {loc}, berlaku {sc.chunk.valid_time or sc.chunk.year or 'Unknown'}, status {sc.chunk.status}]"
             claims.append(f"{sent} {ref}")
             prose_points.append(f"• {sent} ({sc.chunk.doc_id}, {loc})")
+            claim_lines.append({
+                "line": prose_points[-1],
+                "header": (
+                    f"Berdasarkan {sc.chunk.title} "
+                    f"({sc.chunk.doc_id}, berlaku {sc.chunk.valid_time or sc.chunk.year or '-'}, status {sc.chunk.status}):"
+                ),
+            })
 
         primary = selected_sentences[0][1].chunk if selected_sentences else budget_chunks[0].chunk
         header_note = (
@@ -359,16 +376,19 @@ class ExtractivePolicyBackend(BaseLLMBackend):
             if superseded and active:
                 note = f"Catatan keberlakuan: {superseded[0].doc_id} berstatus Dicabut; acuan mutakhir merujuk pada {active[0].doc_id} ({active[0].valid_time or active[0].year})."
                 claims.insert(0, note)
+                claim_lines.insert(0, {"line": note, "header": "", "note": "1"})
                 answer_lines.append(note)
             elif primary.status == "Dicabut":
                 note = f"Catatan keberlakuan: {primary.doc_id} berstatus Dicabut dan dinyatakan tidak berlaku."
                 claims.insert(0, note)
+                claim_lines.insert(0, {"line": note, "header": "", "note": "1"})
                 answer_lines.append(note)
 
         answer = "\n".join(answer_lines)
         return {
             "answer": answer,
             "claims": claims,
+            "claim_lines": claim_lines,
             "verdict": "supported",
             "abstain_reason": "",
             "prompt_tokens_est": used_tokens,
