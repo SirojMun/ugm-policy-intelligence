@@ -497,6 +497,39 @@
     }
 
     /* Bullet points di Jawaban Terstruktur disamakan dengan Sitasi Passage & Pasal */
+    /* Short answer: the one sentence that answers the question, above the quoted sources */
+    .short-answer {
+      margin: 0.2rem 0 1rem 0;
+      padding: 0.85rem 1rem;
+      border-radius: 14px;
+      background: #eef5ff;
+      border-left: 4px solid #0969da;
+    }
+
+    .short-answer-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #0969da;
+      margin-bottom: 0.25rem;
+    }
+
+    .short-answer-text {
+      font-size: 1.02rem;
+      font-weight: 500;
+      color: #1b1f23;
+      line-height: 1.55;
+    }
+
+    .short-answer-source {
+      display: block;
+      margin-top: 0.3rem;
+      font-size: 0.8rem;
+      color: #57606a;
+    }
+
     #answerText p {
       margin: 0 0 0.5rem 0;
     }
@@ -1371,6 +1404,29 @@
         const trimmed = line.trim();
         if (!trimmed) {
           currentUl = null;
+          return;
+        }
+        // "Jawaban singkat: <sentence> (<doc>, <location>)" becomes a highlighted box
+        const short = trimmed.match(/^Jawaban singkat:\s*(.*?)(?:\s+\((UGM_[^)]*)\))?$/);
+        if (short) {
+          currentUl = null;
+          const box = document.createElement('div');
+          box.className = 'short-answer';
+          const label = document.createElement('span');
+          label.className = 'short-answer-label';
+          label.textContent = 'Jawaban singkat';
+          const text = document.createElement('div');
+          text.className = 'short-answer-text';
+          text.textContent = short[1];
+          box.appendChild(label);
+          box.appendChild(text);
+          if (short[2]) {
+            const src = document.createElement('span');
+            src.className = 'short-answer-source';
+            src.textContent = `Sumber: ${short[2]}`;
+            box.appendChild(src);
+          }
+          container.appendChild(box);
           return;
         }
         if (/^[•\-*]\s+/.test(trimmed)) {

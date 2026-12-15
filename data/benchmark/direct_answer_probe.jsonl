@@ -10,3 +10,7 @@
 {"query_id": "DA_10", "query": "Berapa SKS maksimal yang boleh diambil per semester?", "accept": ["24 \\(dua puluh empat\\) sks", "24 sks"]}
 {"query_id": "DA_11", "query": "Berapa jam kerja magang yang setara 20 SKS?", "accept": ["900 jam"]}
 {"query_id": "DA_12", "query": "Apa sanksi bagi mahasiswa yang melakukan plagiarisme?", "accept": ["pembatalan", "teguran", "pemberhentian", "dikeluarkan", "pencabutan gelar", "skorsing"]}
+{"query_id": "DA_13", "query": "Berapa IPK minimal untuk predikat cumlaude program magister?", "accept": ["3,75"]}
+{"query_id": "DA_14", "query": "Berapa lama masa studi maksimal program doktor?", "accept": ["6 \\(enam\\) tahun", "7 \\(tujuh\\) tahun", "14 \\(empat belas\\) semester", "14 semester"]}
+{"query_id": "DA_15", "query": "Berapa SKS maksimal per semester untuk mahasiswa program sarjana?", "accept": ["24 \\(dua puluh empat\\) sks", "24 sks"]}
+{"query_id": "DA_16", "query": "Berapa batas maksimal masa studi program magister?", "accept": ["4 \\(empat\\) tahun", "8 \\(delapan\\) semester", "8 semester", "empat tahun"]}
