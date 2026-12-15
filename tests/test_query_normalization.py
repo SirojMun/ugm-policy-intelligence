@@ -90,3 +90,20 @@ def test_setting_phrases_must_be_supported_by_one_passage():
     assert _unsupported_setting_phrases("Apa syarat cuti akademik di UGM?", hits) == []
     assert _unsupported_setting_phrases("Apa syarat cuti akademik di Universitas Gadjah Mada?", hits) == []
     assert _unsupported_setting_phrases("Apa syarat cuti akademik?", hits) == []
+
+
+def test_setting_check_skips_titles_and_ugm_sources_and_uses_specific_topic_words():
+    from src.agents_pipeline import _unsupported_setting_phrases
+
+    hits = [
+        _hit("Peserta magang di DJPb Kementerian Keuangan wajib mengikuti orientasi mahasiswa."),
+        _hit("Pengakuan hasil magang dikonversi menjadi SKS oleh program studi."),
+    ]
+    idf = {"magang": 4.0, "pengakuan": 4.5, "hasil": 1.0, "mahasiswa": 1.0, "djpb": 9.0, "kementerian": 3.0, "keuangan": 3.0}
+    # The partner appears with a specific topic word ("magang") even though "pengakuan" is elsewhere
+    assert _unsupported_setting_phrases("Bagaimana pengakuan hasil magang mahasiswa di DJPb Kementerian Keuangan?", hits, idf) == []
+    # Generic topic words alone do not tie a setting to the topic
+    assert _unsupported_setting_phrases("Bagaimana pengakuan hasil mahasiswa menurut hukum Amerika Serikat?", hits, idf) == ["hukum Amerika Serikat"]
+    # UGM documents and units, and a capitalised "Bagi" inside a title, are not foreign settings
+    assert _unsupported_setting_phrases("Berapa SKS magang menurut Panduan Magang DEB SV UGM?", hits, idf) == []
+    assert _unsupported_setting_phrases("Sebutkan ketentuan Panduan Hibah Pendidikan Bagi Pembangunan Berkelanjutan 2022", hits, idf) == []

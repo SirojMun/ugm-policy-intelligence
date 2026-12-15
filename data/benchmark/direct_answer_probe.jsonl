@@ -1,0 +1,12 @@
+{"query_id": "DA_01", "query": "Berapa batas maksimal masa studi program sarjana?", "accept": ["14 \\(empat belas\\) semester", "14 semester", "7 \\(tujuh\\) tahun", "tujuh tahun"]}
+{"query_id": "DA_02", "query": "Berapa IPK minimal untuk lulus sarjana?", "accept": ["2,00", "2,0\\b", "dua koma nol"]}
+{"query_id": "DA_03", "query": "Kapan mahasiswa dinyatakan drop out?", "accept": ["14 \\(empat belas\\) semester", "14 semester", "putus studi"]}
+{"query_id": "DA_04", "query": "Berapa SKS yang bisa dikonversi dari magang MBKM?", "accept": ["20 \\(dua puluh\\) sks", "20 sks"]}
+{"query_id": "DA_05", "query": "Berapa lama maksimal cuti akademik?", "accept": ["2 \\(dua\\) semester", "dua semester"]}
+{"query_id": "DA_06", "query": "Berapa jumlah SKS minimal untuk lulus program sarjana?", "accept": ["144"]}
+{"query_id": "DA_07", "query": "Berapa IPK untuk predikat cumlaude program sarjana?", "accept": ["3,50", "3,51"]}
+{"query_id": "DA_08", "query": "Berapa lama masa studi program magister?", "accept": ["4 \\(empat\\) tahun", "8 \\(delapan\\) semester", "8 semester", "empat tahun"]}
+{"query_id": "DA_09", "query": "Apa syarat mengajukan cuti akademik?", "accept": ["terdaftar aktif", "ipk", "telah lulus", "telah menempuh"]}
+{"query_id": "DA_10", "query": "Berapa SKS maksimal yang boleh diambil per semester?", "accept": ["24 \\(dua puluh empat\\) sks", "24 sks"]}
+{"query_id": "DA_11", "query": "Berapa jam kerja magang yang setara 20 SKS?", "accept": ["900 jam"]}
+{"query_id": "DA_12", "query": "Apa sanksi bagi mahasiswa yang melakukan plagiarisme?", "accept": ["pembatalan", "teguran", "pemberhentian", "dikeluarkan", "pencabutan gelar", "skorsing"]}

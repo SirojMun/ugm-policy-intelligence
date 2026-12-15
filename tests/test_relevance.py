@@ -78,3 +78,32 @@ def test_verifier_without_relevance_check_is_unchanged():
     listrik = "Biaya pemakaian listrik di fakultas ditanggung oleh fakultas yang bersangkutan."
     claims, _ = _verify_claims([listrik], [_hit(listrik)], query_context="masa studi sarjana")
     assert claims[0].verdict == "supported"
+
+
+def test_relevance_ignores_casual_words_question_types_and_doc_type_suffixes():
+    from src.relevance import query_relevance
+
+    idf = {"tanya": 5.8, "soal": 5.4, "cuti": 4.8, "akademik": 1.0, "syarat": 3.1, "ukt": 5.0, "uang": 3.8,
+           "kuliah": 2.0, "tunggal": 4.0, "berwenang": 4.2, "disertasi": 3.3, "ujian": 2.9, "layanan": 2.9,
+           "hibah": 3.1, "ttg": 5.0, "kerja": 1.2, "praktik": 3.9, "praktek": 3.9, "ipk": 4.5,
+           "indeks": 4.3, "prestasi": 3.7, "kumulatif": 4.5, "aturan": 2.0, "ibu": 4.9, "kota": 3.2,
+           "australia": 6.3, "bali": 6.0, "tempat": 2.0, "wisata": 5.0}
+    cuti = "Mahasiswa dapat mengajukan cuti akademik paling lama 2 semester dengan izin Dekan."
+    # Chat words are not the subject
+    assert query_relevance("kak mau tanya soal cuti akademik dong", cuti, idf) >= 0.5
+    assert query_relevance("cuti akademik itu bagaimana aturannya?", cuti, idf) >= 0.5
+    # "syarat" / "berwenang" name the kind of answer wanted, not its subject
+    ukt = "Penetapan UKT dilakukan berdasarkan kemampuan ekonomi orang tua mahasiswa."
+    assert query_relevance("Apa syarat Uang Kuliah Tunggal?", ukt, idf) >= 0.5
+    assert query_relevance("Siapa yang berwenang dalam ujian disertasi?", "Ujian disertasi dipimpin oleh Dekan.", idf) >= 0.5
+    # Regulation wording: abbreviations and spelling variants
+    assert query_relevance("Apa ketentuan indeks prestasi kumulatif?", "IPK dihitung dari seluruh mata kuliah.", idf) >= 0.5
+    assert query_relevance("Apa syarat kerja praktik?", "Kerja praktek dapat diambil setelah 100 SKS.", idf) >= 0.5
+    # A document-type suffix is covered by the document's own type
+    assert query_relevance(
+        "Sebutkan ketentuan pokok Panduan Hibah TTG 2019 yang tercantum pada Panduan Hibah TTG 2019 (Pedoman Layanan Nomor 854/2019).",
+        "Proposal diunggah paling lambat 30 April.", idf, context_title="Panduan Hibah TTG 2019 Pedoman Layanan",
+    ) == 1.0
+    # Real subjects still have to be there
+    assert query_relevance("Apa ibu kota Australia?", "Kerja sama dengan universitas di Australia diatur rektor.", idf) < 0.5
+    assert query_relevance("Apa saja tempat wisata di Bali?", "Kuliah lapangan wisata alam dilaksanakan di kampus.", idf) < 0.5

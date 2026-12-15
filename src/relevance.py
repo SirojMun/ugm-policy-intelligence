@@ -20,6 +20,7 @@ from __future__ import annotations
 import math
 import re
 
+from src.query_normalization import CASUAL_WORDS
 from src.retrieval import tokenize_id
 
 # Words that frame a question rather than name its subject.
@@ -44,7 +45,18 @@ FRAMING_TERMS = {
     *("saya", "kami", "kita", "kalau", "bila", "jadi", "juga", "lagi", "terus", "sama", "tetapi", "karena",
       "tidak", "belum", "mau", "ingin", "perlu", "punya", "tiap", "setiap", "nya", "kak", "admin", "dong",
       "sih", "ya", "kah", "gitu", "begitu", "seperti", "biasanya", "umumnya", "kira"),
+    # "Siapa yang berwenang dalam X" asks who decides X; the subject is X.
+    "berwenang", "wewenang", "bertanggung", "jawab",
+} | CASUAL_WORDS
+
+# Words naming the kind of answer wanted ("syarat", "prosedur") rather than its subject. A list of
+# requirements rarely says "syarat" in each line, so these weigh little and are never the term an
+# answer must contain, unless the question has nothing else.
+QUESTION_TYPE_TERMS = {
+    "syarat", "persyaratan", "prosedur", "mekanisme", "tata", "alur", "tahapan", "tahap", "langkah",
+    "proses", "kebijakan", "kriteria",
 }
+QUESTION_TYPE_MAX_WEIGHT = 0.5
 
 # Synonym groups: a query term in a group is found when the passage contains any member.
 # Members may be multi-word phrases; they are matched as whole words.
@@ -64,6 +76,7 @@ SYNONYM_GROUPS: tuple[tuple[str, ...], ...] = (
     ("pembagian", "kelompok", "golongan", "penggolongan", "pengelompokan", "kategori"),
     ("terlambat", "keterlambatan", "melewati batas"),
     ("biaya", "tarif", "besaran"),
+    ("praktik", "praktek"),
 )
 
 _SYNONYMS: dict[str, tuple[str, ...]] = {}
@@ -101,7 +114,11 @@ def light_stem(token: str) -> str:
 
 # Multi-word spellings folded into one query term before tokenizing.
 _QUERY_FOLDS = ((re.compile(r"\bcum\s+laude\b", re.IGNORECASE), "cumlaude"),
-                (re.compile(r"\bdrop\s*out\b", re.IGNORECASE), "drop"))
+                (re.compile(r"\bdrop\s*out\b", re.IGNORECASE), "drop"),
+                # Synonym groups map "ukt" to the long form, but not the long form's words to "ukt".
+                (re.compile(r"\buang\s+kuliah\s+tunggal\b", re.IGNORECASE), "ukt"),
+                (re.compile(r"\bindeks\s+prestasi\s+kumulatif\b", re.IGNORECASE), "ipk"),
+                (re.compile(r"\bsatuan\s+kredit\s+semester\b", re.IGNORECASE), "sks"))
 
 
 def query_content_terms(query: str) -> list[str]:
@@ -112,6 +129,7 @@ def query_content_terms(query: str) -> list[str]:
         dict.fromkeys(
             t for t in tokenize_id(query)
             if len(t) >= 2 and not t.isdigit() and t not in FRAMING_TERMS
+            and not (t.endswith("nya") and t[:-3] in FRAMING_TERMS)
         )
     )
 
@@ -219,6 +237,13 @@ def query_relevance(
                     weights[t] = max(weights[t], _w(syn))
     else:
         weights = {t: 1.0 for t in terms}
+    subject_terms = [t for t in terms if t not in QUESTION_TYPE_TERMS]
+    if subject_terms:
+        for t in terms:
+            if t in QUESTION_TYPE_TERMS:
+                weights[t] = min(weights[t], QUESTION_TYPE_MAX_WEIGHT)
+    else:
+        subject_terms = terms
     total = sum(weights.values())
     if total <= 0:
         weights = {t: 1.0 for t in terms}
@@ -230,7 +255,7 @@ def query_relevance(
 
     matched_w = 0.0
     anchor_positions: list[int] = []
-    most_specific = max(terms, key=lambda t: weights[t])
+    most_specific = max(subject_terms, key=lambda t: weights[t])
     specific_found = False
     for t in terms:
         pos = _term_positions(t, tokens, stems, body_norm)

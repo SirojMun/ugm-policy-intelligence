@@ -12,6 +12,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, ValidationError
 
+from src.answer_synthesis import direct_answer
 from src.llm_backend import BaseLLMBackend, ExtractivePolicyBackend, load_prompt_registry
 from src.relevance import FRAMING_TERMS, is_letterhead, light_stem, mentions_term, query_relevance, retrieval_expansion
 from src.retrieval import PolicyRetrievalIndex, RetrievalFilters, ScoredChunk, tokenize_id
@@ -502,6 +503,7 @@ MIN_CLAIM_RELEVANCE = 0.2
 MIN_ANSWER_RELEVANCE = 0.5
 CONTACT_QUERY_RE = re.compile(r"narahubung|kontak|e-?mail|telepon|telp|alamat|nomor (?:hp|wa)|\bwa\b", re.IGNORECASE)
 STATUS_NOTE_PREFIX = "Catatan keberlakuan"
+SHORT_ANSWER_PREFIX = "Jawaban singkat:"
 
 
 def _verify_claims(
@@ -583,10 +585,12 @@ def _verify_claims(
             if overlap >= 0.35 or sc.chunk.doc_id in stmt_clean:
                 matched_cids.append(sc.chunk.chunk_id)
                 # The claim's own document comes first: extractive claims name it in their reference.
+                # The document type counts as part of the title: questions name it ("(Pedoman Layanan ...)").
+                source_label = f"{sc.chunk.title} {sc.chunk.doc_type}"
                 if sc.chunk.doc_id in stmt_clean:
-                    matched_titles.insert(0, sc.chunk.title)
+                    matched_titles.insert(0, source_label)
                 else:
-                    matched_titles.append(sc.chunk.title)
+                    matched_titles.append(source_label)
                 if sc.chunk.chunk_id not in citations_map:
                     added_cids.append(sc.chunk.chunk_id)
                     citations_map[sc.chunk.chunk_id] = Citation(
@@ -762,9 +766,12 @@ class PolicyExperimentRunner:
         return notes
 
     def _claim_source_title(self, statement: str) -> str:
-        """Title of the document a claim cites in its "[UGM_..., ...]" reference, if any."""
+        """Title and type of the document a claim cites in its "[UGM_..., ...]" reference, if any."""
         m = re.search(r"\[(UGM_[A-Za-z0-9_]+)", statement)
-        return str(self.docs_by_id.get(m.group(1), {}).get("title", "")) if m else ""
+        if not m:
+            return ""
+        doc = self.docs_by_id.get(m.group(1), {})
+        return f"{doc.get('title', '')} {doc.get('doc_type', '')}".strip()
 
     def _plan_query(self, query: str) -> dict[str, Any]:
         ql = query.lower()
@@ -1256,6 +1263,18 @@ class PolicyExperimentRunner:
                     r"\n?Catatan keberlakuan: \S+ berstatus Dicabut dan dinyatakan tidak berlaku\.", "", repaired_answer
                 )
                 repaired_answer = repaired_answer.rstrip() + "\n" + "\n".join(notes)
+
+            # Short answer first: the verified sentence that answers the question's type
+            # ("berapa" -> a number with its unit), so the reader need not dig through the clauses.
+            verified = [
+                c.statement for c in atomic_claims
+                if c.verdict == "supported" and not c.statement.startswith(STATUS_NOTE_PREFIX)
+            ]
+            short = direct_answer(query, verified, self.term_idf or None)
+            if short:
+                source = ", ".join(x for x in (short.doc_id, short.location) if x)
+                repaired_answer = f"{SHORT_ANSWER_PREFIX} {short.text}" + (f" ({source})" if source else "") + "\n" + repaired_answer
+                trace.append(TraceSpan(step="short_answer", detail=short.doc_id))
 
         # Valid time: the primary source's date; the newest active version when versions compete
         best_valid_time = _response_valid_time(
