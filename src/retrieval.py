@@ -79,6 +79,8 @@ class RetrievalFilters:
     year_max: int | None = None
     exclude_statuses: tuple[str, ...] = ()
     only_statuses: tuple[str, ...] = ()
+    # Documents to leave out, e.g. those not in force on the query's as-of date (src/temporal.py).
+    exclude_doc_ids: frozenset[str] = frozenset()
 
 
 @dataclass
@@ -115,13 +117,17 @@ def _matches_filters(chunk: ChunkRecord, filters: RetrievalFilters | None) -> bo
         return False
     if filters.only_statuses and chunk.status not in filters.only_statuses:
         return False
+    if filters.exclude_doc_ids and chunk.doc_id in filters.exclude_doc_ids:
+        return False
     return True
 
 
 class PolicyRetrievalIndex:
     """Unified index supporting BM25, Dense (SentenceTransformer or LSA CPU), Hybrid RRF, and Reranking."""
 
-    CACHE_FORMAT_VERSION = 1
+    # 3: chunks built from cleaned text (src/text_cleaning.py: letterheads, letter spacing,
+    #    glued separators, symbol garbage).
+    CACHE_FORMAT_VERSION = 3
 
     def __init__(
         self,
@@ -247,6 +253,7 @@ class PolicyRetrievalIndex:
             dtype=np.int32,
         )
         self._statuses = tuple(c.status for c in self.chunks)
+        self._doc_ids = tuple(c.doc_id for c in self.chunks)
 
     def _build_filter_mask(self, filters: RetrievalFilters | None) -> np.ndarray | None:
         if filters is None:
@@ -268,6 +275,9 @@ class PolicyRetrievalIndex:
         if filters.only_statuses:
             incl = set(filters.only_statuses)
             mask &= np.fromiter((st in incl for st in self._statuses), dtype=bool, count=n)
+        if filters.exclude_doc_ids:
+            excl_docs = filters.exclude_doc_ids
+            mask &= np.fromiter((d not in excl_docs for d in self._doc_ids), dtype=bool, count=n)
         return mask
 
     def save_cache(self, cache_path: str | Path) -> Path:

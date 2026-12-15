@@ -1,0 +1,20 @@
+{"query_id": "REL_ANS_01", "answerability": "answerable", "query": "Berapa lama masa studi maksimal program sarjana?", "must_match": "(?:masa|lama) studi[^.]{0,120}(?:paling lama|maksimal|maksimum|paling lambat)|(?:paling lama|maksimal|maksimum)[^.]{0,40}(?:masa|lama) studi"}
+{"query_id": "REL_ANS_02", "answerability": "answerable", "query": "Berapa IPK minimal untuk lulus dengan predikat cumlaude?", "must_match": "(?:pujian|cum ?laude)[^.]{0,160}(?:3,5|3,7|3\\.5|3\\.7)|(?:3,5|3,7|3\\.5|3\\.7)[^.]{0,160}(?:pujian|cum ?laude)"}
+{"query_id": "REL_ANS_03", "answerability": "answerable", "query": "Berapa sks maksimal yang boleh diambil per semester?", "must_match": "(?:paling banyak|maksimal|maksimum)[^.]{0,40}\\d+[^.]{0,30}sks|sks[^.]{0,40}(?:paling banyak|maksimal|maksimum)[^.]{0,30}\\d+"}
+{"query_id": "REL_ANS_04", "answerability": "answerable", "query": "Bagaimana cara mengajukan cuti akademik?", "must_match": "cuti akademik[^.]{0,160}(?:diajukan|mengajukan|permohonan|izin)|(?:diajukan|mengajukan|permohonan|izin)[^.]{0,160}cuti akademik"}
+{"query_id": "REL_ANS_05", "answerability": "answerable", "query": "Apa sanksi plagiarisme bagi mahasiswa?", "must_match": "sanksi[^.]{0,200}plagia|plagia[^.]{0,200}sanksi"}
+{"query_id": "REL_ANS_06", "answerability": "answerable", "query": "Apa saja syarat untuk mengikuti wisuda?", "must_match": "wisuda"}
+{"query_id": "REL_ANS_07", "answerability": "answerable", "query": "Berapa sks magang MBKM yang dapat dikonversi?", "must_match": "(?:konversi|dikonversi|diakui|rekognisi|setara)[^.]{0,160}sks|sks[^.]{0,160}(?:konversi|dikonversi|diakui|rekognisi|setara)"}
+{"query_id": "REL_ANS_08", "answerability": "answerable", "query": "Bagaimana ketentuan keringanan UKT bagi mahasiswa?", "must_match": "keringanan[^.]{0,120}(?:UKT|uang kuliah)|(?:UKT|uang kuliah)[^.]{0,120}keringanan"}
+{"query_id": "REL_ANS_09", "answerability": "answerable", "query": "Apa syarat yudisium program sarjana?", "must_match": "yudisium|lulus|kelulusan"}
+{"query_id": "REL_ANS_10", "answerability": "answerable", "query": "brp sks maks per smster", "must_match": "(?:paling banyak|maksimal|maksimum)[^.]{0,40}\\d+[^.]{0,30}sks|sks[^.]{0,40}(?:paling banyak|maksimal|maksimum)[^.]{0,30}\\d+"}
+{"query_id": "REL_ANS_11", "answerability": "answerable", "query": "Kapan mahasiswa dinyatakan putus studi atau drop out?", "must_match": "(?:putus studi|drop ?out|dikeluarkan|diberhentikan|evaluasi[^.]{0,30}masa studi|batas masa studi)"}
+{"query_id": "REL_ANS_12", "answerability": "answerable", "query": "pembagian ukt di ugm", "must_match": "(?:kelompok|golongan|penetapan|penyesuaian|besaran|tarif)[^.]{0,80}(?:UKT|uang kuliah tunggal)|(?:UKT|uang kuliah tunggal)[^.]{0,80}(?:kelompok|golongan|penetapan|penyesuaian|besaran|tarif)"}
+{"query_id": "REL_UNA_01", "answerability": "unanswerable", "query": "resep nasi goreng"}
+{"query_id": "REL_UNA_02", "answerability": "unanswerable", "query": "Siapa presiden Indonesia sekarang?"}
+{"query_id": "REL_UNA_03", "answerability": "unanswerable", "query": "Apakah UGM menghapus UKT pada tahun 2030?"}
+{"query_id": "REL_UNA_04", "answerability": "unanswerable", "query": "Apa ibu kota Australia?"}
+{"query_id": "REL_UNA_05", "answerability": "unanswerable", "query": "Berapa gaji rata-rata lulusan teknik informatika?"}
+{"query_id": "REL_UNA_06", "answerability": "unanswerable", "query": "Bagaimana cara membuat akun Instagram?"}
+{"query_id": "REL_UNA_07", "answerability": "unanswerable", "query": "Berapa harga kopi di kantin teknik?"}
+{"query_id": "REL_UNA_08", "answerability": "unanswerable", "query": "Siapa juara liga Inggris musim lalu?"}

@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from src.schemas import ChunkRecord
+from src.text_cleaning import Vocabulary, clean_for_index
 
 HEADING_RE = re.compile(r"^(#{1,3})\s+(.+?)\s*$")
 PASAL_RE = re.compile(r"\b(Pasal\s+(?:\d+[A-Z]?|[IVXLCDM]+))\b")
@@ -254,15 +255,27 @@ def chunk_hierarchical(
 def chunk_corpus(
     docs: list[dict[str, Any]],
     strategy: Literal["fixed", "heading_aware", "hierarchical"],
+    clean_text: bool = True,
 ) -> list[ChunkRecord]:
-    """Chunk an entire corpus list using the selected A1 strategy."""
+    """Chunk an entire corpus list using the selected A1 strategy.
+
+    With clean_text, each document's text is repaired before chunking (letterhead contact blocks,
+    letter-spaced words, "$"/"&"/"!" used as spaces, symbol garbage; see src/text_cleaning.py).
+    The documents themselves are not modified.
+    """
     fn = {
         "fixed": chunk_fixed,
         "heading_aware": chunk_heading_aware,
         "hierarchical": chunk_hierarchical,
     }[strategy]
+    vocab = Vocabulary([d.get("text") or "" for d in docs]) if clean_text else None
     all_chunks: list[ChunkRecord] = []
     for doc in docs:
+        if clean_text:
+            original = doc.get("text") or ""
+            cleaned, _ = clean_for_index(original, vocab)
+            if cleaned != original:
+                doc = {**doc, "text": cleaned}
         all_chunks.extend(fn(doc))
     return all_chunks
 
