@@ -55,3 +55,55 @@ def test_subject_check_accepts_synonyms():
     idf = {"pembagian": 7.0, "ukt": 6.5}
     assert _missing_specific_query_terms("pembagian ukt di ugm", hits, idf) == []
     assert _missing_specific_query_terms("borobudur ukt", hits, {"borobudur": 9.0, "ukt": 6.5}) == ["borobudur"]
+
+
+def test_casual_particles_are_not_typo_corrected():
+    n = QueryNormalizer({**COUNTS, "doing": 40, "sini": 300})
+    assert n.normalize("kak mau tanya soal cuti dong")[1] == []
+    assert n.normalize("syarat beasiswa apa sih")[1] == []
+
+
+def test_subject_check_ignores_casual_and_framing_forms():
+    hits = [_hit("Cuti akademik diajukan mahasiswa kepada Dekan. Aturan cuti berlaku untuk semua program.")]
+    idf = {"cuti": 5.0, "akademik": 1.5, "kak": 9.0, "dong": 9.0, "aturannya": 9.0, "berwenang": 6.0}
+    for q in (
+        "kak mau tanya soal cuti akademik dong",
+        "cuti akademik itu bagaimana aturannya?",  # "gmn" is expanded by the normalizer first
+        "Siapa yang berwenang dalam cuti akademik?",
+    ):
+        assert _missing_specific_query_terms(q, hits, idf) == [], q
+
+
+def test_setting_phrases_must_be_supported_by_one_passage():
+    from src.agents_pipeline import _unsupported_setting_phrases
+
+    hits = [
+        _hit("Persyaratan cuti akademik bagi mahasiswa asing program sarjana diajukan kepada Dekan Universitas Gadjah Mada."),
+        _hit("Ijazah diterbitkan setelah yudisium. Kerja sama dengan perusahaan mitra diatur dalam perjanjian."),
+    ]
+    # A setting the regulations do not cover
+    assert _unsupported_setting_phrases("Apa ketentuan cuti akademik di Universitas Negeri Yogyakarta?", hits) == ["Universitas Negeri Yogyakarta"]
+    assert _unsupported_setting_phrases("Bagaimana aturan ijazah menurut hukum Amerika Serikat?", hits) == ["hukum Amerika Serikat"]
+    assert _unsupported_setting_phrases("Bagaimana aturan beasiswa di perusahaan startup?", hits) == ["perusahaan startup"]
+    # Settings the regulations do cover, or no setting at all
+    assert _unsupported_setting_phrases("Apa syarat cuti akademik bagi mahasiswa asing?", hits) == []
+    assert _unsupported_setting_phrases("Apa syarat cuti akademik di UGM?", hits) == []
+    assert _unsupported_setting_phrases("Apa syarat cuti akademik di Universitas Gadjah Mada?", hits) == []
+    assert _unsupported_setting_phrases("Apa syarat cuti akademik?", hits) == []
+
+
+def test_setting_check_skips_titles_and_ugm_sources_and_uses_specific_topic_words():
+    from src.agents_pipeline import _unsupported_setting_phrases
+
+    hits = [
+        _hit("Peserta magang di DJPb Kementerian Keuangan wajib mengikuti orientasi mahasiswa."),
+        _hit("Pengakuan hasil magang dikonversi menjadi SKS oleh program studi."),
+    ]
+    idf = {"magang": 4.0, "pengakuan": 4.5, "hasil": 1.0, "mahasiswa": 1.0, "djpb": 9.0, "kementerian": 3.0, "keuangan": 3.0}
+    # The partner appears with a specific topic word ("magang") even though "pengakuan" is elsewhere
+    assert _unsupported_setting_phrases("Bagaimana pengakuan hasil magang mahasiswa di DJPb Kementerian Keuangan?", hits, idf) == []
+    # Generic topic words alone do not tie a setting to the topic
+    assert _unsupported_setting_phrases("Bagaimana pengakuan hasil mahasiswa menurut hukum Amerika Serikat?", hits, idf) == ["hukum Amerika Serikat"]
+    # UGM documents and units, and a capitalised "Bagi" inside a title, are not foreign settings
+    assert _unsupported_setting_phrases("Berapa SKS magang menurut Panduan Magang DEB SV UGM?", hits, idf) == []
+    assert _unsupported_setting_phrases("Sebutkan ketentuan Panduan Hibah Pendidikan Bagi Pembangunan Berkelanjutan 2022", hits, idf) == []

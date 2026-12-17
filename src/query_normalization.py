@@ -42,6 +42,13 @@ ABBREVIATIONS: dict[str, str] = {
     "nilai2": "nilai", "ipk-nya": "ipk", "cumlaud": "cumlaude", "cumlod": "cumlaude",
 }
 
+# Chat particles and forms of address. They are real words, not typos: "dong" must not become "doing".
+CASUAL_WORDS: frozenset[str] = frozenset({
+    "dong", "deh", "sih", "kok", "nih", "tuh", "yuk", "yah", "loh", "lho", "kah", "pun",
+    "kak", "kakak", "mas", "mbak", "bang", "pak", "bu", "admin", "halo", "hai", "permisi",
+    "makasih", "terima", "kasih", "tanya", "nanya", "mau", "soal", "ya",
+})
+
 # Underscores are part of a word so that document ids (UGM_PED_AKD_2023_038) stay whole.
 _WORD_RE = re.compile(r"[A-Za-z0-9/_][A-Za-z0-9/_-]*")
 
@@ -79,7 +86,7 @@ class QueryNormalizer:
 
     def __init__(self, word_counts: dict[str, int], extra_known: Iterable[str] = ()) -> None:
         self.counts = word_counts
-        self.known = set(word_counts) | set(extra_known) | set(ABBREVIATIONS)
+        self.known = set(word_counts) | set(extra_known) | set(ABBREVIATIONS) | CASUAL_WORDS
         self._by_first: dict[str, list[tuple[str, int]]] = {}
         for w, c in word_counts.items():
             if c >= MIN_CANDIDATE_COUNT and w.isalpha() and len(w) >= MIN_TYPO_LEN - 1:

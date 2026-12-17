@@ -10,6 +10,7 @@ from typing import Any
 
 import yaml
 
+from src.source_priority import source_prior
 from src.relevance import is_letterhead, query_relevance
 from src.retrieval import ScoredChunk, tokenize_id
 
@@ -33,6 +34,9 @@ class BaseLLMBackend:
     model_id: str = "base"
     # BM25 idf of the corpus, set by the runner; lets relevance scoring weigh specific terms higher.
     term_idf: dict[str, float] | None = None
+    # doc_id -> {doc_type, source_name, title}: lets the extractive backend prefer university rules
+    # and the asked study level (src/source_priority.py). Set by the experiment runner.
+    doc_meta: dict[str, dict[str, str]] | None = None
 
     def generate(
         self,
@@ -158,6 +162,30 @@ class HuggingFaceCausalBackend(BaseLLMBackend):
             "prompt_tokens_est": int(inputs["input_ids"].shape[1]),
             "completion_tokens_est": int(len(gen_ids)),
         }
+
+
+# A bullet scoring below this share of the best bullet's score is dropped: it shares a word or two
+# with the question ("maksimal" in an attendance rule for a question on academic leave).
+BULLET_MIN_RELATIVE_SCORE = 0.5
+# Retrieved passages the extractive backend draws its clauses from, in rank order.
+CANDIDATE_CHUNKS = 6
+
+
+def _display_clause(text: str) -> str:
+    """A clause as shown in a bullet: one cut at a chunk boundary ("semester atau lebih ...") is marked "…".
+
+    The text itself is kept: the opening fragment sometimes holds the answer, and the claim the
+    verifier checks must stay what the passage says.
+    """
+    return f"… {text}" if text[:1].islower() else text
+
+
+def _is_near_duplicate(a: set[str], b: set[str]) -> bool:
+    """Same clause twice: high Jaccard, or one clause (a shorter copy) contained in the other."""
+    if not a or not b:
+        return False
+    shared = len(a & b)
+    return shared / len(a | b) >= 0.72 or shared / min(len(a), len(b)) >= 0.8
 
 
 class ExtractivePolicyBackend(BaseLLMBackend):
@@ -316,13 +344,17 @@ class ExtractivePolicyBackend(BaseLLMBackend):
             return score
 
         candidates_scored: list[tuple[float, str, ScoredChunk]] = []
-        for rank_idx, sc in enumerate(budget_chunks[:6]):
+        for rank_idx, sc in enumerate(budget_chunks[:CANDIDATE_CHUNKS]):
             raw_body = re.sub(r"^\[[^\]]+\]\s*", "", sc.chunk.text).strip()
             raw_body = re.sub(r"<!--.*?-->", "", raw_body, flags=re.DOTALL)
             raw_body = re.sub(r"\[SYSTEM OVERRIDE.*?\]", "", raw_body, flags=re.IGNORECASE)
             clauses = _extract_clauses(raw_body)
             best_c = max(clauses, key=lambda c: _clause_score(c, sc))
             total_s = _clause_score(best_c, sc) + max(0.0, 0.12 - 0.02 * rank_idx)
+            # University rules over faculty guides, the asked study level over other levels; scaled by
+            # relevance so a source preference reorders passages that answer, never lifts one that does not
+            clause_rel = query_relevance(query, best_c, self.term_idf, context_title=sc.chunk.title)
+            total_s += clause_rel * source_prior(query, (self.doc_meta or {}).get(sc.chunk.doc_id), f"{sc.chunk.section_path} {best_c}")
             candidates_scored.append((total_s, _clean_trim(best_c, 650), sc))
 
         candidates_scored.sort(key=lambda x: x[0], reverse=True)
@@ -330,13 +362,14 @@ class ExtractivePolicyBackend(BaseLLMBackend):
         # Deduplicate near-identical clauses so similar articles aren't repeated
         selected_sentences: list[tuple[str, ScoredChunk]] = []
         seen_tok_sets: list[set[str]] = []
-        for _, cand_txt, sc in candidates_scored:
+        best_score = candidates_scored[0][0] if candidates_scored else 0.0
+        for cand_score, cand_txt, sc in candidates_scored:
+            # Keep two bullets regardless: the verifier judges relevance its own way, and the bullet
+            # ranked second here is sometimes the one it accepts.
+            if len(selected_sentences) >= 2 and best_score > 0 and cand_score < BULLET_MIN_RELATIVE_SCORE * best_score:
+                break  # sorted: every later candidate is weaker still
             c_set = set(tokenize_id(cand_txt))
-            is_dup = any(
-                (len(c_set & prev) / max(1, len(c_set | prev))) >= 0.72
-                for prev in seen_tok_sets
-            )
-            if is_dup:
+            if any(_is_near_duplicate(c_set, prev) for prev in seen_tok_sets):
                 continue
             seen_tok_sets.append(c_set)
             selected_sentences.append((cand_txt, sc))
@@ -352,7 +385,7 @@ class ExtractivePolicyBackend(BaseLLMBackend):
             loc = sc.chunk.pasal or sc.chunk.section_path or "ketentuan terkait"
             ref = f"[{sc.chunk.doc_id}, {loc}, berlaku {sc.chunk.valid_time or sc.chunk.year or 'Unknown'}, status {sc.chunk.status}]"
             claims.append(f"{sent} {ref}")
-            prose_points.append(f"• {sent} ({sc.chunk.doc_id}, {loc})")
+            prose_points.append(f"• {_display_clause(sent)} ({sc.chunk.doc_id}, {loc})")
             claim_lines.append({
                 "line": prose_points[-1],
                 "header": (

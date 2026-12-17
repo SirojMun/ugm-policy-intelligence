@@ -12,10 +12,12 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, ValidationError
 
+from src.answer_synthesis import direct_answer
+from src.source_priority import query_unit, source_prior, source_scope
 from src.llm_backend import BaseLLMBackend, ExtractivePolicyBackend, load_prompt_registry
 from src.relevance import FRAMING_TERMS, is_letterhead, light_stem, mentions_term, query_relevance, retrieval_expansion
 from src.retrieval import PolicyRetrievalIndex, RetrievalFilters, ScoredChunk, tokenize_id
-from src.query_normalization import QueryNormalizer
+from src.query_normalization import CASUAL_WORDS, QueryNormalizer
 from src.temporal import TemporalIndex
 from src.schemas import AtomicClaim, Citation, PolicyResponse, TraceSpan
 
@@ -239,7 +241,15 @@ QUESTION_FRAMING_TOKENS = {
     "gabungkan", "hubungan", "pertentangan", "sekaligus", "menerapkan", "lanjutan", "penutup", "mutakhir",
     "berlaku", "berlakunya", "keberlakuan", "keberlakuannya", "masih", "aktif", "efektif", "mulai", "sah",
     "diubah", "digantikan", "definisi", "pengertian", "arti", "maksud", "penjelasan", "rincian", "contoh",
-}
+    "berwenang", "wewenang", "bertanggung", "jawab", "itu", "gimana", "apa",
+} | CASUAL_WORDS
+
+
+def _is_framing_token(t: str) -> bool:
+    """Framing word, or an inflected form of one ("aturannya", "ketentuannya")."""
+    if t in QUESTION_FRAMING_TOKENS:
+        return True
+    return t.endswith("nya") and t[:-3] in QUESTION_FRAMING_TOKENS
 # Conversational words (shared with the relevance check): "kalau", "saya", "tiap", ...
 QUESTION_FRAMING_TOKENS |= {t for t in FRAMING_TERMS if t not in QUESTION_FRAMING_TOKENS and t in {
     "saya", "kami", "kita", "kalau", "bila", "jadi", "juga", "lagi", "terus", "sama", "tetapi", "karena",
@@ -283,7 +293,7 @@ def _missing_specific_query_terms(
     terms = list(
         dict.fromkeys(
             t for t in tokenize_id(q_clean)
-            if len(t) >= 3 and not t.isdigit() and t not in QUESTION_FRAMING_TOKENS
+            if len(t) >= 3 and not t.isdigit() and not _is_framing_token(t)
         )
     )
     if not terms or not hits:
@@ -308,6 +318,95 @@ def _missing_specific_query_terms(
     # A term is present when the evidence has it, its stem or a synonym ("kelompok" for "pembagian").
     missing = sorted((t for t in terms if not mentions_term(t, evidence, stems, text_norm)), key=lambda t: -weight[t])
     return [t for t in missing if weight[t] >= rare_idf or t == most_specific]
+
+
+_SETTING_START_RE = re.compile(r"\b(?:di|menurut|untuk|bagi)\s+", re.IGNORECASE)
+# A setting naming a UGM document or unit ("menurut Panduan MBKM FISIPOL UGM", "di Program Studi
+# Biologi") is the corpus itself, not a foreign setting.
+_UGM_SOURCE_WORDS = {
+    "ugm", "panduan", "buku", "pedoman", "peraturan", "keputusan", "surat", "edaran", "sop", "pos",
+    "juknis", "prosedur", "standar", "program", "prodi", "studi", "fakultas", "departemen", "sekolah",
+    "vokasi", "pascasarjana", "direktorat", "dir", "lppm", "rektor", "dekan", "senat", "mwa",
+}
+_SETTING_STOP_RE = re.compile(r"[?.!,;:]|\b(?:di|menurut|untuk|bagi|yang|dan|atau|dengan|pada|dalam|apa|bagaimana|berapa)\b", re.IGNORECASE)
+
+
+def _substantive_passages(hits: list[ScoredChunk]) -> list[list[str]]:
+    """Token lists of the hits' substantive text (no source-list sections, no legal-basis sentences)."""
+    passages = []
+    for h in hits:
+        if CITATION_SECTION_RE.search(h.chunk.section_path):
+            continue
+        segments = re.split(r"(?<=[;.])\s+|\n+", h.chunk.text)
+        body = " ".join(s for s in segments if not LEGAL_BASIS_SEGMENT_RE.search(s))
+        passages.append(tokenize_id(f"{h.chunk.title} {h.chunk.section_path.split('>')[0]} {body}"))
+    return passages
+
+
+# A topic word at least this specific must accompany the setting in the same passage.
+SETTING_TOPIC_MIN_IDF = 3.5
+
+
+def _unsupported_setting_phrases(query: str, hits: list[ScoredChunk], idf: dict[str, float] | None = None) -> list[str]:
+    """Settings the question places its subject in ("di Universitas X", "menurut hukum Y", "untuk karyawan
+    bank") that no single retrieved passage supports.
+
+    A setting is checked when it has at least two subject words (one-word settings are left to the
+    subject-term check), and skipped when it names a UGM document or unit or is part of a title
+    ("Panduan Hibah ... Bagi Pembangunan"). Its words must occur in one passage together with the
+    question's topic (retrieval readily finds a passage with "Amerika Serikat" in it, but not one about
+    ijazah under American law): with idf, one topic word of idf >= SETTING_TOPIC_MIN_IDF suffices
+    (else the most specific one is required); without idf, every topic word is. A proper name in the
+    setting ("Negeri Yogyakarta") must occur there as written.
+    """
+    idf = idf or {}
+    passages = [(set(p), {light_stem(t) for t in p}, " ".join(p)) for p in _substantive_passages(hits)]
+    if not passages:
+        return []
+    q_clean = DOC_ID_IN_QUERY_RE.sub(" ", query)
+    all_terms = [t for t in tokenize_id(q_clean) if len(t) >= 3 and not t.isdigit() and not _is_framing_token(t)]
+    unsupported: list[str] = []
+    for m in _SETTING_START_RE.finditer(q_clean):
+        if m.group(0)[:1].isupper() and m.start() > 0:
+            continue  # "Bagi" inside a capitalised title
+        rest = q_clean[m.end():]
+        stop = _SETTING_STOP_RE.search(rest)
+        words = re.findall(r"[A-Za-z0-9]+", rest[: stop.start()] if stop else rest)[:6]
+        if any(w.lower() in _UGM_SOURCE_WORDS for w in words):
+            continue
+        content = [w for w in words if len(w) >= 3 and not w.isdigit() and not _is_framing_token(w.lower())]
+        if len(content) < 2:
+            continue
+        # Proper name: two or more consecutive capitalised subject words
+        name: list[str] = []
+        run: list[str] = []
+        for w in words:
+            if w in content and w[:1].isupper():
+                run.append(w.lower())
+                if len(run) > len(name):
+                    name = list(run)
+            else:
+                run = []
+        setting_terms = [w.lower() for w in content]
+        topic = list(dict.fromkeys(t for t in all_terms if t not in setting_terms))
+        if idf and topic:
+            specific = [t for t in topic if idf.get(t, float("inf")) >= SETTING_TOPIC_MIN_IDF]
+            topic_any = specific or [max(topic, key=lambda t: idf.get(t, float("inf")))]
+        else:
+            topic_any = []
+
+        def _supported(tokens: set[str], stems: set[str], text: str) -> bool:
+            if len(name) >= 2 and not re.search(r"\b" + re.escape(" ".join(name)) + r"\b", text):
+                return False
+            if not all(mentions_term(t, tokens, stems, text) for t in setting_terms):
+                return False
+            if topic_any:
+                return any(mentions_term(t, tokens, stems, text) for t in topic_any)
+            return all(mentions_term(t, tokens, stems, text) for t in topic)
+
+        if not any(_supported(*p) for p in passages):
+            unsupported.append(" ".join(words))
+    return unsupported
 
 
 NEGATION_TOKENS = {"tidak", "bukan", "belum", "tanpa", "dilarang", "batal", "dicabut", "menolak"}
@@ -405,6 +504,20 @@ MIN_CLAIM_RELEVANCE = 0.2
 MIN_ANSWER_RELEVANCE = 0.5
 CONTACT_QUERY_RE = re.compile(r"narahubung|kontak|e-?mail|telepon|telp|alamat|nomor (?:hp|wa)|\bwa\b", re.IGNORECASE)
 STATUS_NOTE_PREFIX = "Catatan keberlakuan"
+SHORT_ANSWER_PREFIX = "Jawaban singkat:"
+# University-rules search (B4-B6, simple questions): passages added, and where they go among the hits.
+UNIVERSITY_EXTRA_HITS = 2
+# How many university passages the search looks at before keeping the most relevant ones.
+UNIVERSITY_SEARCH_DEPTH = 6
+# Source-aware re-ranking (B4-B6, simple questions): pool searched, and weight of source_prior()
+# added to the reranker score. A pool no larger than top_k turns it off.
+SOURCE_RERANK_POOL = 10
+SOURCE_RERANK_WEIGHT = 1.0
+# None appends them after the regular hits; inserting them higher pushed on-topic faculty passages
+# out of the backend's candidate window (measured on data/benchmark/direct_answer_probe.jsonl).
+UNIVERSITY_HITS_POSITION: int | None = None
+# ...and only passages at least this relevant (query_relevance), so an unrelated regulation is not added.
+UNIVERSITY_MIN_RELEVANCE = 0.6
 
 
 def _verify_claims(
@@ -486,10 +599,12 @@ def _verify_claims(
             if overlap >= 0.35 or sc.chunk.doc_id in stmt_clean:
                 matched_cids.append(sc.chunk.chunk_id)
                 # The claim's own document comes first: extractive claims name it in their reference.
+                # The document type counts as part of the title: questions name it ("(Pedoman Layanan ...)").
+                source_label = f"{sc.chunk.title} {sc.chunk.doc_type}"
                 if sc.chunk.doc_id in stmt_clean:
-                    matched_titles.insert(0, sc.chunk.title)
+                    matched_titles.insert(0, source_label)
                 else:
-                    matched_titles.append(sc.chunk.title)
+                    matched_titles.append(source_label)
                 if sc.chunk.chunk_id not in citations_map:
                     added_cids.append(sc.chunk.chunk_id)
                     citations_map[sc.chunk.chunk_id] = Citation(
@@ -553,6 +668,59 @@ def _off_topic_reason(
     return ""
 
 
+def _lead_with_source(answer: str, doc_id: str, doc: dict[str, Any] | None, citations: list[Citation]) -> str:
+    """Make the short answer's document the one the answer is "Berdasarkan", with its bullets first.
+
+    Without this the header named the first bullet's document while the short answer above it could
+    quote another (a Peraturan Rektor under "Berdasarkan Panduan Akademik S3").
+    """
+    if not doc_id or not doc:
+        return answer
+    lines = answer.split("\n")
+    header_idx = next((i for i, ln in enumerate(lines) if ln.startswith("Berdasarkan ")), None)
+    if header_idx is None:
+        return answer
+    cit = next((c for c in citations if c.doc_id == doc_id), None)
+    valid = (cit.valid_time if cit else "") or str(doc.get("valid_time") or doc.get("year") or "-")
+    status = (cit.status if cit else "") or str(doc.get("status") or "Unknown")
+    title = str(doc.get("title") or "")
+    # Some titles are scraper leftovers from download links ("[unduh]", "Lihat & Unduh")
+    if not title or re.fullmatch(r"\[?\s*(?:lihat\s*&\s*)?unduh\s*\]?", title.strip(), re.IGNORECASE):
+        title = str(doc.get("doc_type") or "Dokumen")
+    lines[header_idx] = f"Berdasarkan {title} ({doc_id}, berlaku {valid}, status {status}):"
+    bullets = [i for i, ln in enumerate(lines) if ln.startswith("• ")]
+    if bullets:
+        own = [lines[i] for i in bullets if f"({doc_id}," in lines[i]]
+        others = [lines[i] for i in bullets if f"({doc_id}," not in lines[i]]
+        for i, ln in zip(bullets, own + others):
+            lines[i] = ln
+    return "\n".join(lines)
+
+
+def _response_valid_time(citations: list[Citation], answer: str, newest_governs: bool = False) -> str:
+    """Valid time shown with an answer.
+
+    Normally the date of the primary source: the active cited document the answer names first
+    (its "Berdasarkan ..." header), else the first active citation. When versions compete
+    (conflict/amendment questions) the newest active regulation governs, so its date is used.
+    Repealed documents count only when every cited document is repealed.
+    """
+    dated = [c for c in citations if c.valid_time]
+    if not dated:
+        return ""
+    active = [c for c in dated if c.status != "Dicabut"] or dated
+    if newest_governs:
+        return max(c.valid_time for c in active)
+
+    def _first_mention(c: Citation) -> int:
+        pos = answer.find(c.doc_id)
+        return pos if pos >= 0 else len(answer) + 1
+
+    named = [c for c in active if c.doc_id in answer]
+    primary = min(named, key=_first_mention) if named else active[0]
+    return primary.valid_time
+
+
 def resolve_as_of_date(request_date: str | None = None) -> str:
     """Resolve explicit historical evaluation date or default to current UTC date."""
     if request_date:
@@ -597,9 +765,16 @@ class PolicyExperimentRunner:
         self.tool_guard = ToolGuard(docs_by_id=docs_by_id, index=hierarchical_index, max_calls=4, temporal=self.temporal)
         # Corpus idf for relevance scoring in the verifier and the extractive backend.
         self.term_idf: dict[str, float] = dict(getattr(getattr(hierarchical_index, "bm25", None), "idf", {}) or {})
+        # Documents outside the university's own regulations, excluded in the university-rules search.
+        self._non_university_ids = frozenset(did for did, d in docs_by_id.items() if source_scope(d) != 1)
+        doc_meta = {
+            did: {k: str(d.get(k) or "") for k in ("doc_type", "source_name", "title")} for did, d in docs_by_id.items()
+        }
         for be in (self.base_backend, self.peft_backend):
             if be.term_idf is None:
                 be.term_idf = self.term_idf or None
+            if getattr(be, "doc_meta", None) is None:
+                be.doc_meta = doc_meta
 
     def _with_status_as_of(self, hits: list[ScoredChunk], as_of: str) -> list[ScoredChunk]:
         out: list[ScoredChunk] = []
@@ -641,9 +816,12 @@ class PolicyExperimentRunner:
         return notes
 
     def _claim_source_title(self, statement: str) -> str:
-        """Title of the document a claim cites in its "[UGM_..., ...]" reference, if any."""
+        """Title and type of the document a claim cites in its "[UGM_..., ...]" reference, if any."""
         m = re.search(r"\[(UGM_[A-Za-z0-9_]+)", statement)
-        return str(self.docs_by_id.get(m.group(1), {}).get("title", "")) if m else ""
+        if not m:
+            return ""
+        doc = self.docs_by_id.get(m.group(1), {})
+        return f"{doc.get('title', '')} {doc.get('doc_type', '')}".strip()
 
     def _plan_query(self, query: str) -> dict[str, Any]:
         ql = query.lower()
@@ -677,9 +855,11 @@ class PolicyExperimentRunner:
         adaptive_retrieval: bool = True,
         top_k: int = 5,
         extra_injected_context: str = "",
+        use_university_search: bool = True,
     ) -> PolicyResponse:
         t_start = time.perf_counter()
         user_query = query  # shown back to the user; `query` may be normalized below
+        university_hits_added = False
         resolved_date = resolve_as_of_date(as_of_date)
         trace: list[TraceSpan] = [TraceSpan(step="resolve_as_of_date", detail=resolved_date)]
 
@@ -839,9 +1019,12 @@ class PolicyExperimentRunner:
             if expansion:
                 trace.append(TraceSpan(step="query_expansion", detail=expansion))
 
+            # Simple questions search a wider pool, re-ranked below with the source preference.
+            source_rerank = plan["query_type"] == "easy" and SOURCE_RERANK_POOL > eff_top_k
+            search_k = min(10, SOURCE_RERANK_POOL) if source_rerank else min(10, eff_top_k)
             if config_id == "B6" and enable_tools:
                 search_args = {"query": search_query[:300], "exclude_dicabut": not is_conflict and not named_docs,
-                               "as_of_date": resolved_date, "top_k": min(10, eff_top_k)}
+                               "as_of_date": resolved_date, "top_k": search_k}
                 tool_res = self.tool_guard.validate_and_execute(
                     "search_corpus",
                     search_args,
@@ -865,8 +1048,23 @@ class PolicyExperimentRunner:
                     )
                 )
             else:
-                hits = self.hierarchical_index.retrieve(search_query, mode="hybrid_rerank", top_k=eff_top_k, filters=flt)
+                hits = self.hierarchical_index.retrieve(search_query, mode="hybrid_rerank", top_k=search_k, filters=flt)
                 trace.append(TraceSpan(step="retrieve_initial", duration_ms=round((time.perf_counter() - t0) * 1000, 2), metadata={"hits": len(hits)}))
+
+            if source_rerank and hits:
+                # The reranker knows words, not sources: a faculty S3 guide and the Peraturan Rektor that
+                # governs it score alike, and the latter lands at rank 6-9, outside the hits. Re-rank the
+                # wider pool with the source preference (scope, study level, special tracks) and keep
+                # the usual number of hits.
+                before = [h.chunk.chunk_id for h in hits[:eff_top_k]]
+                hits = sorted(
+                    hits,
+                    key=lambda h: -(h.score + SOURCE_RERANK_WEIGHT * source_prior(query, self.docs_by_id.get(h.chunk.doc_id), h.chunk.text)),
+                )[:eff_top_k]
+                trace.append(TraceSpan(step="source_rerank", metadata={
+                    "pool": search_k, "kept": eff_top_k,
+                    "promoted": [h.chunk.doc_id for h in hits if h.chunk.chunk_id not in before],
+                }))
 
             # Evidence sufficiency check + bounded retry (max 2 retries)
             suff = _evidence_sufficiency_score(query, hits)
@@ -967,6 +1165,53 @@ class PolicyExperimentRunner:
                         trace=trace,
                     )
 
+                # Setting check: "cuti akademik di Universitas X" or "ijazah menurut hukum Amerika" is a
+                # different institution or legal system, even when the topic itself is well covered.
+                bad_settings = _unsupported_setting_phrases(query, hits, getattr(self.hierarchical_index.bm25, "idf", {}))
+                trace.append(TraceSpan(step="setting_check", metadata={"unsupported_settings": bad_settings[:3]}))
+                if bad_settings:
+                    return PolicyResponse(
+                        query_id=query_id,
+                        config_id=config_id,
+                        query=user_query,
+                        answer=(
+                            "Maaf, dokumen peraturan UGM yang ditemukan tidak mengatur hal tersebut untuk "
+                            f"{bad_settings[0]}, sehingga pertanyaan ini tidak dapat dijawab secara terverifikasi."
+                        ),
+                        verdict="unknown",
+                        abstain_reason=f"setting_absent_from_evidence:{bad_settings[0]}",
+                        latency_ms=round((time.perf_counter() - t_start) * 1000.0, 2),
+                        model_id=backend.model_id,
+                        prompt_version=prompt_ver,
+                        index_version=self.index_version,
+                        trace=trace,
+                    )
+
+                # University rules first (src/source_priority.py): most of the corpus is faculty guides,
+                # so the Peraturan Rektor that settles a question often misses the top hits. A second
+                # search over university regulations only adds its best passages; whether they answer
+                # better is left to the backend and the verifier. It runs after the scope checks above,
+                # so it cannot turn an out-of-scope question into an answerable one. Skipped when the
+                # question names a faculty: that faculty's own rules come first then.
+                if use_university_search and query_unit(query) is None and self._non_university_ids:
+                    uni_flt = RetrievalFilters(exclude_doc_ids=excluded_docs | self._non_university_ids)
+                    uni_hits = self.hierarchical_index.retrieve(query, mode="hybrid_rerank", top_k=UNIVERSITY_SEARCH_DEPTH, filters=uni_flt)
+                    seen = {h.chunk.chunk_id for h in hits}
+                    # The reranker often puts a definitions article (rel 0.3) above the article that
+                    # answers (rel 1.0); rank this short list by relevance to the question instead.
+                    scored_uni = sorted(
+                        ((query_relevance(query, h.chunk.text, self.term_idf or None, context_title=h.chunk.title), i, h)
+                         for i, h in enumerate(uni_hits) if h.chunk.chunk_id not in seen),
+                        key=lambda x: (-x[0], x[1]),
+                    )
+                    extra = [h for rel, _, h in scored_uni if rel >= UNIVERSITY_MIN_RELEVANCE][:UNIVERSITY_EXTRA_HITS]
+                    if extra:
+                        pos = len(hits) if UNIVERSITY_HITS_POSITION is None else min(UNIVERSITY_HITS_POSITION, len(hits))
+                        hits = hits[:pos] + extra + hits[pos:]
+                        university_hits_added = True
+                    trace.append(TraceSpan(step="university_rules_search", metadata={"added": [h.chunk.doc_id for h in extra]}))
+
+
         # Status as of the query date replaces the metadata status ("Unknown" for most documents), so
         # the answer and its citations say whether a cited regulation was repealed or amended.
         if config_id in ("B4", "B5", "B6"):
@@ -1042,6 +1287,15 @@ class PolicyExperimentRunner:
                 )
                 trace.append(TraceSpan(step="answer_relevance", metadata={"score": answer_relevance}))
             if (off_topic and not substantive) or answer_relevance < MIN_ANSWER_RELEVANCE:
+                if university_hits_added:
+                    # The added university passages took the place of the one that answered. They are
+                    # there to improve an answer, never to cost one: answer again without them.
+                    return self.run(
+                        config_id=config_id, query=user_query, query_id=query_id, as_of_date=as_of_date,
+                        seed=seed, max_context_tokens=max_context_tokens, enable_verifier=enable_verifier,
+                        enable_tools=enable_tools, adaptive_retrieval=adaptive_retrieval, top_k=top_k,
+                        extra_injected_context=extra_injected_context, use_university_search=False,
+                    )
                 # The documents were found and quoted correctly, but none of the passages answers
                 # this question. Say so instead of presenting them as an answer.
                 return PolicyResponse(
@@ -1114,9 +1368,35 @@ class PolicyExperimentRunner:
                 )
                 repaired_answer = repaired_answer.rstrip() + "\n" + "\n".join(notes)
 
-        # Valid time: prefer newest active cited doc
-        valid_times = [c.valid_time for c in citations if c.valid_time and c.status != "Dicabut"] or [c.valid_time for c in citations if c.valid_time]
-        best_valid_time = max(valid_times) if valid_times else ""
+            # Short answer first: the verified sentence that answers the question's type
+            # ("berapa" -> a number with its unit), so the reader need not dig through the clauses.
+            verified = [
+                c.statement for c in atomic_claims
+                if c.verdict == "supported" and not c.statement.startswith(STATUS_NOTE_PREFIX)
+            ]
+            # The backend quotes one clause per passage; the sentence that answers may be another one
+            # in the same passage ("...900 jam kerja sebagai konversi 20 SKS" two items further). The
+            # whole passages behind verified claims are searched too: same documents, verbatim text.
+            by_chunk = {h.chunk.chunk_id: h.chunk for h in sanitized_hits}
+            for cit in citations:
+                ch = by_chunk.get(cit.chunk_id)
+                if ch is not None:
+                    body = re.sub(r"^\[[^\]]+\]\s*", "", ch.text).strip()
+                    verified.append(f"{body} [{ch.doc_id}, {ch.pasal or ch.section_path}]")
+            short = direct_answer(
+                query, verified, self.term_idf or None,
+                prior=lambda did, text: source_prior(query, self.docs_by_id.get(did), text),
+            )
+            if short:
+                repaired_answer = _lead_with_source(repaired_answer, short.doc_id, self.docs_by_id.get(short.doc_id), citations)
+                source = ", ".join(x for x in (short.doc_id, short.location) if x)
+                repaired_answer = f"{SHORT_ANSWER_PREFIX} {short.text}" + (f" ({source})" if source else "") + "\n" + repaired_answer
+                trace.append(TraceSpan(step="short_answer", detail=short.doc_id))
+
+        # Valid time: the primary source's date; the newest active version when versions compete
+        best_valid_time = _response_valid_time(
+            citations, repaired_answer, newest_governs=self._plan_query(query)["query_type"] == "conflict"
+        )
 
         return PolicyResponse(
             query_id=query_id,

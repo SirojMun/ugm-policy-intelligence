@@ -95,3 +95,30 @@ def test_pipeline_leaves_out_regulations_not_yet_in_force():
     resp = runner.run("B6", "Apa fasilitas dosen tetap?", as_of_date="2026-02-01")
     # Peraturan Rektor 7/2026 takes effect on 2026-05-29: it cannot be the answer on 1 February.
     assert "UGM_PR_2026_007" not in {c.doc_id for c in resp.citations}
+
+
+def test_response_valid_time_follows_primary_source_unless_versions_compete():
+    from src.agents_pipeline import _response_valid_time
+    from src.schemas import Citation
+
+    cites = [
+        Citation(doc_id="UGM_PED_AKD_2022_018_V5", chunk_id="a", valid_time="2022-01-20", status="Unknown"),
+        Citation(doc_id="UGM_PED_AKD_2026_2025", chunk_id="b", valid_time="2026-05-05", status="Unknown"),
+        Citation(doc_id="UGM_PR_2019_001", chunk_id="c", valid_time="2019-03-01", status="Dicabut"),
+    ]
+    answer = (
+        "Berdasarkan Panduan Akademik S2 (UGM_PED_AKD_2022_018_V5, berlaku 2022-01-20):\n"
+        "• Cuti akademik maksimal 2 semester.\n"
+        "• Mahasiswa yang cuti ... (UGM_PED_AKD_2026_2025, Buku Panduan S1 KG)"
+    )
+
+    # The date shown with the answer is that of the source the answer is based on
+    assert _response_valid_time(cites, answer) == "2022-01-20"
+    # The doc named first in the answer wins even when it is not the first citation
+    assert _response_valid_time(list(reversed(cites)), answer) == "2022-01-20"
+    # When versions compete, the newest active regulation governs
+    assert _response_valid_time(cites, answer, newest_governs=True) == "2026-05-05"
+    # A repealed primary source falls back to the first active citation
+    assert _response_valid_time(cites, "Berdasarkan UGM_PR_2019_001 ...") == "2022-01-20"
+    # No citations, no date
+    assert _response_valid_time([], answer) == ""
