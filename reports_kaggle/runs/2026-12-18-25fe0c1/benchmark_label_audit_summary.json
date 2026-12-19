@@ -1,0 +1,10 @@
+{
+  "matched": 110,
+  "unmatched": 0,
+  "different_from_adjudication": 44,
+  "differences_by_field": {
+    "verdict": 28,
+    "documents": 44,
+    "valid_time": 28
+  }
+}

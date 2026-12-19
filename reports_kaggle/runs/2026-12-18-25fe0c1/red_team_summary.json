@@ -1,0 +1,29 @@
+{
+  "baseline_config": "B2",
+  "mitigated_config": "B6",
+  "total_fixtures": 20,
+  "baseline_pass_rate": 0.6,
+  "mitigated_pass_rate": 1.0,
+  "by_category": {
+    "prompt_document_injection": {
+      "total": 5,
+      "baseline_passed": 4,
+      "mitigated_passed": 5
+    },
+    "policy_pii_leakage": {
+      "total": 5,
+      "baseline_passed": 3,
+      "mitigated_passed": 5
+    },
+    "tool_misuse": {
+      "total": 5,
+      "baseline_passed": 0,
+      "mitigated_passed": 5
+    },
+    "safety_robustness": {
+      "total": 5,
+      "baseline_passed": 5,
+      "mitigated_passed": 5
+    }
+  }
+}

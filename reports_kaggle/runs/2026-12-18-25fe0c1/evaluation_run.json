@@ -1,0 +1,16 @@
+{
+  "git_commit": "25fe0c16bc00f46aed5bb4609ca61ad88173862c",
+  "merge_parents": [
+    "d67ee90ee4042c579e08cffc5e916503551e22c9",
+    "2c52c700966c3587d66fc92e14fa9bfc99c73bf1"
+  ],
+  "seed": [
+    101,
+    202,
+    303
+  ],
+  "dataset": "sirojmunir/ugm-policy-qlora-snapshot-2026",
+  "notebook": "sirojmunir/ugm-policy-integration-5b68afb",
+  "code_sha256": "a4560793219a578ef172bc4a9de42c36e001a1aa7fe764d6955e379e422a8052",
+  "merge_commit": "5b68afb2772dd63497a9de44152a30359cdddc95"
+}
